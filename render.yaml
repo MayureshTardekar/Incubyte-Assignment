@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: encore-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run db:generate && npm run build -w @encore/api
+    startCommand: npm run db:deploy -w @encore/api && npm run db:seed -w @encore/api && npm start -w @encore/api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
