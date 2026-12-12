@@ -1,0 +1,205 @@
+import { useDeferredValue, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { CalendarX2, RefreshCw, SearchX, Settings2, Sparkles, Ticket } from 'lucide-react';
+import { fetchEvents } from '../lib/api';
+import type { Event, EventFilters } from '../lib/types';
+import { useAuth } from '../auth/context';
+import { BookingDialog } from '../components/BookingDialog';
+import { EmptyState } from '../components/EmptyState';
+import { EventCard } from '../components/EventCard';
+import { FilterBar } from '../components/FilterBar';
+import { EventGridSkeleton } from '../components/Skeletons';
+
+function toIsoBounds(filters: EventFilters): EventFilters {
+  const next: EventFilters = { ...filters };
+
+  if (next.q?.trim()) next.q = next.q.trim();
+  else delete next.q;
+
+  if (next.venue?.trim()) next.venue = next.venue.trim();
+  else delete next.venue;
+
+  if (next.category?.trim()) next.category = next.category.trim();
+  else delete next.category;
+
+  if (next.from) next.from = `${next.from}T00:00:00.000Z`;
+  if (next.to) next.to = `${next.to}T23:59:59.999Z`;
+
+  if (next.minPrice === undefined || Number.isNaN(next.minPrice)) delete next.minPrice;
+  if (next.maxPrice === undefined || Number.isNaN(next.maxPrice)) delete next.maxPrice;
+
+  return next;
+}
+
+export function EventsPage() {
+  const { user } = useAuth();
+  const [filters, setFilters] = useState<EventFilters>({});
+  const [selected, setSelected] = useState<Event | null>(null);
+  const deferredFilters = useDeferredValue(filters);
+  const queryFilters = useMemo(() => toIsoBounds(deferredFilters), [deferredFilters]);
+
+  const { data: events, isPending, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ['events', queryFilters],
+    queryFn: () => fetchEvents(queryFilters),
+  });
+
+  const stats = useMemo(() => {
+    const list = events ?? [];
+    const seats = list.reduce((total, event) => total + event.seatsAvailable, 0);
+    const categories = new Set(list.map((event) => event.category)).size;
+    return { count: list.length, seats, categories };
+  }, [events]);
+
+  function updateFilters(patch: Partial<EventFilters>) {
+    setFilters((current) => ({ ...current, ...patch }));
+  }
+
+  return (
+    <>
+      <section className="relative overflow-hidden border-b border-white/8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-acid/[0.06] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 top-10 h-80 w-80 rounded-full bg-amber/[0.05] blur-3xl"
+        />
+
+        <div className="relative mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
+            <Sparkles className="h-3 w-3 text-acid" />
+            Now showing · Mumbai
+          </p>
+
+          <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl xl:text-6xl">
+                Find your next
+                <br />
+                <span className="text-acid">night out.</span>
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/50">
+                Concerts, comedy, conferences, and the big game. Pick a seat, lock in the price, and
+                make it a night to remember.
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-3 gap-4 lg:gap-8">
+              {[
+                { label: 'Upcoming', value: stats.count },
+                { label: 'Seats open', value: stats.seats.toLocaleString('en-IN') },
+                { label: 'Categories', value: stats.categories },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
+                  <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
+                    {stat.label}
+                  </dt>
+                  <dd className="mt-1 font-display text-2xl font-semibold text-white">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {user?.role === 'ADMIN' && (
+            <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-acid/20 bg-acid/[0.06] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-2 text-sm text-acid">
+                <Settings2 className="h-4 w-4" />
+                You are signed in as an administrator.
+              </p>
+              <Link
+                to="/admin/events"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-acid/30 px-4 py-2 text-sm font-medium text-acid transition hover:bg-acid hover:text-ink"
+              >
+                Manage events
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
+        <FilterBar
+          filters={filters}
+          onChange={updateFilters}
+          onReset={() => setFilters({})}
+          resultCount={events?.length}
+        />
+
+        <div className="mt-6 flex items-center justify-between gap-4">
+          <h2 className="font-display text-xl font-semibold text-white">
+            {filters.q ? `Results for “${filters.q}”` : 'Upcoming events'}
+          </h2>
+          {isFetching && !isPending && (
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">
+              <RefreshCw className="h-3 w-3 animate-spin" />
+              Updating
+            </span>
+          )}
+        </div>
+
+        <div className="mt-5">
+          {isPending && <EventGridSkeleton />}
+
+          {isError && (
+            <div className="rounded-3xl border border-rose-400/20 bg-rose-400/[0.06] px-6 py-12 text-center">
+              <CalendarX2 className="mx-auto h-8 w-8 text-rose-300" />
+              <h3 className="mt-4 font-display text-xl font-semibold text-white">
+                We could not load events
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-white/50">
+                {(error as Error)?.message ?? 'Check your connection and try again.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="mt-5 rounded-full bg-white/10 px-5 py-2.5 text-sm text-white transition hover:bg-white/15"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!isPending && !isError && events && events.length === 0 && (
+            <EmptyState
+              icon={filters.q ? <SearchX className="h-6 w-6" /> : <Ticket className="h-6 w-6" />}
+              title={filters.q ? 'No events match that search' : 'No upcoming events yet'}
+              description={
+                filters.q
+                  ? 'Try a different name, venue, category, or widen the date and price filters.'
+                  : 'New shows are added all the time. Check back soon or ask an admin to create one.'
+              }
+              action={
+                <button
+                  type="button"
+                  onClick={() => setFilters({})}
+                  className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white"
+                >
+                  Clear filters
+                </button>
+              }
+            />
+          )}
+
+          {!isPending && !isError && events && events.length > 0 && (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {events.map((event) => (
+                <EventCard key={event.id} event={event} onBook={setSelected} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {events && events.length > 0 && (
+          <p className="mt-8 text-center text-xs text-white/30">
+            Showing {events.length} upcoming {events.length === 1 ? 'event' : 'events'} · prices in
+            INR
+          </p>
+        )}
+      </section>
+
+      <BookingDialog event={selected} onClose={() => setSelected(null)} />
+    </>
+  );
+}

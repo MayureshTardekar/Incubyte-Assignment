@@ -1,15 +1,67 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { AppShell } from './components/AppShell';
+import { AuthProvider } from './auth/AuthProvider';
+import { RedirectIfAuthed, RequireAdmin, RequireAuth } from './auth/guards';
+import { AdminEventsPage } from './pages/AdminEventsPage';
+import { EventsPage } from './pages/EventsPage';
+import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { RegisterPage } from './pages/RegisterPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
 export function App() {
   return (
-    <main className="grid min-h-screen place-items-center px-6">
-      <div className="max-w-xl text-center">
-        <p className="mb-4 font-mono text-xs uppercase tracking-[0.35em] text-acid">Encore</p>
-        <h1 className="font-display text-5xl font-semibold tracking-tight">
-          Find your next night out.
-        </h1>
-        <p className="mt-4 text-white/60">
-          The event experience is being built test-first. Check back in a moment.
-        </p>
-      </div>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthProvider>
+          <Routes>
+            <Route element={<RedirectIfAuthed />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+            </Route>
+
+            <Route element={<RequireAuth />}>
+              <Route element={<AppShell />}>
+                <Route index element={<EventsPage />} />
+                <Route path="bookings" element={<MyBookingsPage />} />
+              </Route>
+            </Route>
+
+            <Route element={<RequireAdmin />}>
+              <Route element={<AppShell />}>
+                <Route path="admin/events" element={<AdminEventsPage />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+
+          <Toaster
+            theme="dark"
+            position="top-center"
+            closeButton
+            toastOptions={{
+              style: {
+                background: '#101017',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: '#f7f7f2',
+              },
+            }}
+          />
+        </AuthProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }
