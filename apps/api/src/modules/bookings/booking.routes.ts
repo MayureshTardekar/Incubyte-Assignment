@@ -1,15 +1,30 @@
-import { Router, type RequestHandler } from 'express';
+import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate';
+import { cancelBooking, listBookingsForUser, serializeBooking } from './booking.service';
 
-export function createBookingsRouter() {
+export interface BookingsRouterOptions {
+  clock: { now(): Date };
+}
+
+export function createBookingsRouter({ clock }: BookingsRouterOptions) {
   const router = Router();
-  const notImplemented: RequestHandler = (_request, response) => {
-    response.status(501).json({ message: 'Bookings are not implemented yet.' });
-  };
 
   router.use(authenticate);
-  router.get('/me', notImplemented);
-  router.post('/:id/cancel', notImplemented);
+
+  router.get('/me', async (request, response) => {
+    const bookings = await listBookingsForUser(request.user!.id);
+    response.status(200).json({ bookings: bookings.map(serializeBooking) });
+  });
+
+  router.post('/:id/cancel', async (request, response) => {
+    const booking = await cancelBooking({
+      bookingId: request.params.id,
+      userId: request.user!.id,
+      now: clock.now(),
+    });
+
+    response.status(200).json({ booking: serializeBooking(booking) });
+  });
 
   return router;
 }

@@ -56,7 +56,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.use('/api/auth', authRateLimit, createAuthRouter());
   app.use('/api/events', createEventsRouter({ clock }));
-  app.use('/api/bookings', createBookingsRouter());
+  app.use('/api/bookings', createBookingsRouter({ clock }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

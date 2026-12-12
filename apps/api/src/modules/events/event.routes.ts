@@ -2,6 +2,8 @@ import { Router, type RequestHandler } from 'express';
 import type { Clock } from '../../lib/clock';
 import { forbidden } from '../../lib/errors';
 import { authenticate, requireRole } from '../../middleware/authenticate';
+import { bookTicketsSchema } from '../bookings/booking.schemas';
+import { createBooking, serializeBooking } from '../bookings/booking.service';
 import {
   addSeatsSchema,
   createEventSchema,
@@ -68,8 +70,16 @@ export function createEventsRouter({ clock }: EventsRouterOptions) {
     response.status(200).json({ event: toEventResponse(event, clock.now()) });
   });
 
-  router.post('/:id/book', (_request, response) => {
-    response.status(501).json({ message: 'Booking is not implemented yet.' });
+  router.post('/:id/book', async (request, response) => {
+    const { tickets } = bookTicketsSchema.parse(request.body);
+    const booking = await createBooking({
+      userId: request.user!.id,
+      eventId: request.params.id,
+      tickets,
+      now: clock.now(),
+    });
+
+    response.status(201).json({ booking: serializeBooking(booking) });
   });
 
   return router;
