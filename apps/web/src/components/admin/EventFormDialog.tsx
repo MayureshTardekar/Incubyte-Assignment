@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiErrorMessage, createEvent, updateEvent } from '../../lib/api';
+import { fallbackBannerOnError, getEventBanner } from '../../lib/banners';
 import { toDateTimeLocal } from '../../lib/format';
 import type { Event, EventPayload } from '../../lib/types';
 import { Modal } from '../Modal';
@@ -20,7 +21,19 @@ const blank = {
   startsAt: '',
   price: '',
   seatsAvailable: '100',
+  imageUrl: '',
 };
+
+function isValidOptionalBannerUrl(value: string): boolean {
+  if (!value) return true;
+  if (value.startsWith('/') && !value.startsWith('//')) return value.length > 1;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 type FormState = typeof blank;
 
@@ -44,6 +57,7 @@ export function EventFormDialog({ open, event, onClose }: EventFormDialogProps) 
             startsAt: toDateTimeLocal(event.startsAt),
             price: String(event.price),
             seatsAvailable: String(event.seatsAvailable),
+            imageUrl: event.imageUrl ?? '',
           }
         : blank,
     );
@@ -86,6 +100,11 @@ export function EventFormDialog({ open, event, onClose }: EventFormDialogProps) 
       return setError('Seats must be a whole number of at least 1.');
     }
 
+    const trimmedImageUrl = form.imageUrl.trim();
+    if (!isValidOptionalBannerUrl(trimmedImageUrl)) {
+      return setError('Enter a valid http(s) banner URL or leave blank for category artwork.');
+    }
+
     const payload: EventPayload = {
       eventCode: form.eventCode.trim(),
       name: form.name.trim(),
@@ -94,6 +113,7 @@ export function EventFormDialog({ open, event, onClose }: EventFormDialogProps) 
       startsAt: new Date(form.startsAt).toISOString(),
       price,
       seatsAvailable: event ? event.seatsAvailable : seats,
+      imageUrl: trimmedImageUrl || null,
     };
 
     mutation.mutate(payload);
@@ -196,6 +216,39 @@ export function EventFormDialog({ open, event, onClose }: EventFormDialogProps) 
             />
           </label>
         )}
+
+        <div className="space-y-2">
+          <label className="block text-xs text-white/45">
+            Banner image URL (optional)
+            <input
+              type="url"
+              value={form.imageUrl}
+              onChange={(inputEvent) => update('imageUrl', inputEvent.target.value)}
+              placeholder="Leave blank to use automatic category artwork"
+              className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-ink px-3 text-sm text-white placeholder:text-white/25 focus:border-acid/50 focus:outline-none"
+            />
+          </label>
+          <div className="relative h-24 overflow-hidden rounded-xl border border-white/10 bg-ink">
+            <img
+              src={getEventBanner({
+                imageUrl: isValidOptionalBannerUrl(form.imageUrl.trim())
+                  ? form.imageUrl.trim() || null
+                  : null,
+                category: form.category,
+              })}
+              alt=""
+              onError={fallbackBannerOnError(form.category)}
+              className="h-full w-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"
+            />
+            <span className="absolute bottom-2 left-3 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80">
+              {form.imageUrl.trim() ? 'Custom banner preview' : `${form.category || 'default'} artwork preview`}
+            </span>
+          </div>
+        </div>
 
         {error && (
           <p

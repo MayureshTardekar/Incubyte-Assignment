@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CalendarCheck, ShieldCheck, Ticket } from 'lucide-react';
+import { HERO_BANNER } from '../lib/banners';
 import { Wordmark } from './Wordmark';
 
 const highlights = [
@@ -34,6 +35,16 @@ export function AuthLayout({
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
       <aside className="relative hidden overflow-hidden border-r border-white/8 p-10 lg:flex lg:flex-col lg:justify-between">
+        <img
+          src={HERO_BANNER}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/85 to-ink/70"
+        />
         <div
           aria-hidden="true"
           className="absolute -left-24 top-1/3 h-96 w-96 rounded-full bg-acid/[0.07] blur-3xl"

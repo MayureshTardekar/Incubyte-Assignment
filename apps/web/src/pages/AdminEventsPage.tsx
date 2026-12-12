@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage, deleteEvent, fetchAdminEvents } from '../lib/api';
+import { fallbackBannerOnError, getEventBanner } from '../lib/banners';
 import { cn } from '../lib/cn';
 import { formatDateTime, formatPrice, dayLabel, monthLabel, weekdayLabel } from '../lib/format';
 import type { Event } from '../lib/types';
@@ -173,7 +174,7 @@ export function AdminEventsPage() {
             events?.map((event) => (
               <article
                 key={event.id}
-                className="grid gap-4 rounded-3xl border border-white/10 bg-panel/70 p-4 transition hover:border-white/20 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-5"
+                className="grid gap-4 rounded-3xl border border-white/10 bg-panel/70 p-4 transition hover:border-white/20 sm:grid-cols-[auto_8rem_1fr_auto] sm:items-center sm:p-5"
               >
                 <div className="flex items-center gap-3 sm:w-20 sm:flex-col sm:gap-1 sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/5 sm:px-3 sm:py-2.5">
                   <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-acid">
@@ -185,6 +186,16 @@ export function AdminEventsPage() {
                   <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">
                     {weekdayLabel(event.startsAt)}
                   </span>
+                </div>
+
+                <div className="relative h-28 w-full overflow-hidden rounded-2xl border border-white/10 bg-ink sm:h-20 sm:w-32">
+                  <img
+                    src={getEventBanner(event)}
+                    alt=""
+                    loading="lazy"
+                    onError={fallbackBannerOnError(event.category)}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
 
                 <div className="min-w-0">

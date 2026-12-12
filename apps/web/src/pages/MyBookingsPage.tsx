@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { CalendarCheck, CalendarX2, MapPin, RefreshCw, Ticket, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage, cancelBooking, fetchMyBookings } from '../lib/api';
+import { fallbackBannerOnError, getEventBanner } from '../lib/banners';
 import { cn } from '../lib/cn';
 import {
   dayLabel,
@@ -179,7 +180,7 @@ export function MyBookingsPage() {
                 <article
                   key={booking.id}
                   className={cn(
-                    'grid gap-5 rounded-3xl border p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center',
+                    'grid gap-5 rounded-3xl border p-5 sm:grid-cols-[auto_8.5rem_1fr_auto] sm:items-center',
                     cancelled
                       ? 'border-white/5 bg-white/[0.015] opacity-70'
                       : 'border-white/10 bg-panel/70',
@@ -195,6 +196,20 @@ export function MyBookingsPage() {
                     <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">
                       {weekdayLabel(booking.event.startsAt)}
                     </span>
+                  </div>
+
+                  <div className="relative h-32 w-full overflow-hidden rounded-2xl border border-white/10 bg-ink sm:h-24 sm:w-34">
+                    <img
+                      src={getEventBanner(booking.event)}
+                      alt=""
+                      loading="lazy"
+                      onError={fallbackBannerOnError(booking.event.category)}
+                      className="h-full w-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"
+                    />
                   </div>
 
                   <div className="min-w-0">

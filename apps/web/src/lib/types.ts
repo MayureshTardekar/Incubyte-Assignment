@@ -14,6 +14,7 @@ export interface Event {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+  imageUrl: string | null;
   soldOut: boolean;
   hasStarted: boolean;
   createdAt: string;
@@ -37,6 +38,7 @@ export interface Booking {
     startsAt: string;
     price: number;
     seatsAvailable: number;
+    imageUrl: string | null;
   };
 }
 
@@ -58,6 +60,7 @@ export interface EventPayload {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+  imageUrl?: string | null;
 }
 
 export interface AuthResponse {
