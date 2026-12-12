@@ -68,5 +68,9 @@ export function createEventsRouter({ clock }: EventsRouterOptions) {
     response.status(200).json({ event: toEventResponse(event, clock.now()) });
   });
 
+  router.post('/:id/book', (_request, response) => {
+    response.status(501).json({ message: 'Booking is not implemented yet.' });
+  });
+
   return router;
 }

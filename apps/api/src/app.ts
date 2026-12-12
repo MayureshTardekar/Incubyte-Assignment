@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { systemClock, type Clock } from './lib/clock';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAuthRouter } from './modules/auth/auth.routes';
+import { createBookingsRouter } from './modules/bookings/booking.routes';
 import { createEventsRouter } from './modules/events/event.routes';
 
 export interface AppOptions {
@@ -55,6 +56,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.use('/api/auth', authRateLimit, createAuthRouter());
   app.use('/api/events', createEventsRouter({ clock }));
+  app.use('/api/bookings', createBookingsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
