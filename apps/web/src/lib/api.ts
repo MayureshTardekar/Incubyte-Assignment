@@ -28,6 +28,12 @@ export const tokenStore = {
   },
 };
 
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
 export const api = axios.create({
   baseURL,
   headers: { 'Content-Type': 'application/json' },
@@ -40,6 +46,24 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const requestUrl = error.config?.url ?? '';
+      const isAuthAttempt =
+        requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+      if (!isAuthAttempt && tokenStore.get()) {
+        tokenStore.clear();
+        onUnauthorized?.();
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 function toQuery(filters: EventFilters): Record<string, string> {
   const params: Record<string, string> = {};

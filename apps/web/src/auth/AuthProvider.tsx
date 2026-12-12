@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { fetchMe, loginUser, registerUser, tokenStore } from '../lib/api';
+import {
+  fetchMe,
+  loginUser,
+  registerUser,
+  setUnauthorizedHandler,
+  tokenStore,
+} from '../lib/api';
 import type { User } from '../lib/types';
 import { AuthContext, type AuthStatus } from './context';
 
@@ -59,6 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setStatus('anonymous');
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   const value = useMemo(
     () => ({ user, status, login, register, logout }),

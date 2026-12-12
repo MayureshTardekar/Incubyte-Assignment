@@ -13,10 +13,14 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ filters, onChange, onReset, resultCount }: FilterBarProps) {
-  const [expanded, setExpanded] = useState(false);
   const advancedActive = Boolean(
-    filters.venue || filters.from || filters.to || filters.minPrice || filters.maxPrice,
+    filters.venue ||
+      filters.from ||
+      filters.to ||
+      filters.minPrice !== undefined ||
+      filters.maxPrice !== undefined,
   );
+  const [expanded, setExpanded] = useState(advancedActive);
 
   return (
     <div className="rounded-3xl border border-white/10 bg-panel/60 p-3 backdrop-blur">

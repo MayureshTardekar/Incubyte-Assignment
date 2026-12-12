@@ -1,15 +1,27 @@
+import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AppShell } from './components/AppShell';
 import { AuthProvider } from './auth/AuthProvider';
 import { RedirectIfAuthed, RequireAdmin, RequireAuth } from './auth/guards';
-import { AdminEventsPage } from './pages/AdminEventsPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
+
+const AdminEventsPage = lazy(() =>
+  import('./pages/AdminEventsPage').then((module) => ({ default: module.AdminEventsPage })),
+);
+
+function RouteLoader() {
+  return (
+    <div className="grid min-h-[40vh] place-items-center" role="status" aria-live="polite">
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-acid" />
+    </div>
+  );
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +53,14 @@ export function App() {
 
             <Route element={<RequireAdmin />}>
               <Route element={<AppShell />}>
-                <Route path="admin/events" element={<AdminEventsPage />} />
+                <Route
+                  path="admin/events"
+                  element={
+                    <Suspense fallback={<RouteLoader />}>
+                      <AdminEventsPage />
+                    </Suspense>
+                  }
+                />
               </Route>
             </Route>
 

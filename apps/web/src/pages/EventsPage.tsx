@@ -1,8 +1,9 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarX2, RefreshCw, SearchX, Settings2, Sparkles, Ticket } from 'lucide-react';
 import { fetchEvents } from '../lib/api';
+import { HERO_BANNER } from '../lib/banners';
 import type { Event, EventFilters } from '../lib/types';
 import { useAuth } from '../auth/context';
 import { BookingDialog } from '../components/BookingDialog';
@@ -10,6 +11,48 @@ import { EmptyState } from '../components/EmptyState';
 import { EventCard } from '../components/EventCard';
 import { FilterBar } from '../components/FilterBar';
 import { EventGridSkeleton } from '../components/Skeletons';
+
+function parseFilters(params: URLSearchParams): EventFilters {
+  const filters: EventFilters = {};
+  const q = params.get('q');
+  const venue = params.get('venue');
+  const category = params.get('category');
+  const from = params.get('from');
+  const to = params.get('to');
+  const minPrice = params.get('minPrice');
+  const maxPrice = params.get('maxPrice');
+
+  if (q) filters.q = q;
+  if (venue) filters.venue = venue;
+  if (category) filters.category = category;
+  if (from) filters.from = from;
+  if (to) filters.to = to;
+
+  if (minPrice !== null && minPrice !== '' && Number.isFinite(Number(minPrice))) {
+    filters.minPrice = Number(minPrice);
+  }
+  if (maxPrice !== null && maxPrice !== '' && Number.isFinite(Number(maxPrice))) {
+    filters.maxPrice = Number(maxPrice);
+  }
+
+  return filters;
+}
+
+function serializeFilters(filters: EventFilters): URLSearchParams {
+  const next = new URLSearchParams();
+  if (filters.q) next.set('q', filters.q);
+  if (filters.venue) next.set('venue', filters.venue);
+  if (filters.category) next.set('category', filters.category);
+  if (filters.from) next.set('from', filters.from);
+  if (filters.to) next.set('to', filters.to);
+  if (filters.minPrice !== undefined && !Number.isNaN(filters.minPrice)) {
+    next.set('minPrice', String(filters.minPrice));
+  }
+  if (filters.maxPrice !== undefined && !Number.isNaN(filters.maxPrice)) {
+    next.set('maxPrice', String(filters.maxPrice));
+  }
+  return next;
+}
 
 function toIsoBounds(filters: EventFilters): EventFilters {
   const next: EventFilters = { ...filters };
@@ -34,10 +77,17 @@ function toIsoBounds(filters: EventFilters): EventFilters {
 
 export function EventsPage() {
   const { user } = useAuth();
-  const [filters, setFilters] = useState<EventFilters>({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const [debouncedFilters, setDebouncedFilters] = useState<EventFilters>(filters);
   const [selected, setSelected] = useState<Event | null>(null);
-  const deferredFilters = useDeferredValue(filters);
-  const queryFilters = useMemo(() => toIsoBounds(deferredFilters), [deferredFilters]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedFilters(filters), 250);
+    return () => window.clearTimeout(timer);
+  }, [filters]);
+
+  const queryFilters = useMemo(() => toIsoBounds(debouncedFilters), [debouncedFilters]);
 
   const { data: events, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['events', queryFilters],
@@ -52,12 +102,30 @@ export function EventsPage() {
   }, [events]);
 
   function updateFilters(patch: Partial<EventFilters>) {
-    setFilters((current) => ({ ...current, ...patch }));
+    setSearchParams(serializeFilters({ ...filters, ...patch }), { replace: true });
+  }
+
+  function resetFilters() {
+    setSearchParams(new URLSearchParams(), { replace: true });
   }
 
   return (
     <>
       <section className="relative overflow-hidden border-b border-white/8">
+        <img
+          src={HERO_BANNER}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-25"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/60"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/70"
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-acid/[0.06] blur-3xl"
@@ -123,7 +191,7 @@ export function EventsPage() {
         <FilterBar
           filters={filters}
           onChange={updateFilters}
-          onReset={() => setFilters({})}
+          onReset={resetFilters}
           resultCount={events?.length}
         />
 
@@ -173,7 +241,7 @@ export function EventsPage() {
               action={
                 <button
                   type="button"
-                  onClick={() => setFilters({})}
+                  onClick={resetFilters}
                   className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white"
                 >
                   Clear filters

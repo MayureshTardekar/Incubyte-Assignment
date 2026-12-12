@@ -3,8 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage, bookEvent } from '../lib/api';
-import { formatPrice, pluralize } from '../lib/format';
+import { fallbackBannerOnError, getEventBanner } from '../lib/banners';
+import { formatDateTime, formatPrice, pluralize } from '../lib/format';
 import type { Event } from '../lib/types';
+import { CategoryChip } from './CategoryChip';
 import { Modal } from './Modal';
 
 interface BookingDialogProps {
@@ -13,18 +15,18 @@ interface BookingDialogProps {
 }
 
 export function BookingDialog({ event, onClose }: BookingDialogProps) {
-  const [tickets, setTickets] = useState(1);
+  const [rawTickets, setRawTickets] = useState('1');
   const queryClient = useQueryClient();
   const open = event !== null;
 
   useEffect(() => {
-    if (open) setTickets(1);
+    if (open) setRawTickets('1');
   }, [open, event?.id]);
 
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (ticketCount: number) => {
       if (!event) throw new Error('No event selected.');
-      return bookEvent(event.id, tickets);
+      return bookEvent(event.id, ticketCount);
     },
     onSuccess: async (booking) => {
       toast.success(
@@ -42,11 +44,22 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
   if (!event) return null;
 
   const max = event.seatsAvailable;
-  const total = event.price * tickets;
+  const trimmed = rawTickets.trim();
+  const parsedTickets = trimmed === '' ? Number.NaN : Number(trimmed);
+  const isWholePositive = Number.isInteger(parsedTickets) && parsedTickets >= 1;
 
-  function setSafeTickets(next: number) {
-    if (Number.isNaN(next)) return;
-    setTickets(Math.min(Math.max(Math.round(next), 1), Math.max(max, 1)));
+  const validationError = !isWholePositive
+    ? 'Enter a whole number of at least 1 ticket.'
+    : parsedTickets > max
+      ? `Only ${max} ${pluralize(max, 'seat')} ${max === 1 ? 'is' : 'are'} available for this event.`
+      : null;
+
+  const total = validationError === null ? event.price * parsedTickets : null;
+
+  function stepTickets(delta: number) {
+    const base = isWholePositive ? parsedTickets : 1;
+    const next = Math.min(Math.max(base + delta, 1), Math.max(max, 1));
+    setRawTickets(String(next));
   }
 
   return (
@@ -57,12 +70,34 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
       description={`${event.name} · ${event.venue}`}
     >
       <form
+        noValidate
         onSubmit={(formEvent) => {
           formEvent.preventDefault();
-          mutation.mutate();
+          if (validationError === null) {
+            mutation.mutate(parsedTickets);
+          }
         }}
         className="space-y-5"
       >
+        <div className="relative h-28 overflow-hidden rounded-2xl border border-white/10 bg-ink">
+          <img
+            src={getEventBanner(event)}
+            alt=""
+            onError={fallbackBannerOnError(event.category)}
+            className="h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-black/20"
+          />
+          <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+            <CategoryChip category={event.category} className="bg-ink/80 backdrop-blur-md" />
+            <span className="rounded-full bg-ink/75 px-2.5 py-1 font-mono text-[10px] text-white/80 backdrop-blur-md">
+              {formatDateTime(event.startsAt)}
+            </span>
+          </div>
+        </div>
+
         <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">Price</p>
@@ -86,8 +121,8 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setSafeTickets(tickets - 1)}
-              disabled={tickets <= 1}
+              onClick={() => stepTickets(-1)}
+              disabled={isWholePositive && parsedTickets <= 1}
               className="grid h-11 w-11 place-items-center rounded-full border border-white/12 text-white transition hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="Remove one ticket"
             >
@@ -98,14 +133,16 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
               type="number"
               min={1}
               max={max}
-              value={tickets}
-              onChange={(changeEvent) => setSafeTickets(Number(changeEvent.target.value))}
+              step={1}
+              value={rawTickets}
+              onChange={(changeEvent) => setRawTickets(changeEvent.target.value)}
+              aria-invalid={validationError !== null}
               className="h-11 w-20 rounded-xl border border-white/12 bg-ink text-center font-display text-lg font-semibold text-white outline-none focus:border-acid"
             />
             <button
               type="button"
-              onClick={() => setSafeTickets(tickets + 1)}
-              disabled={tickets >= max}
+              onClick={() => stepTickets(1)}
+              disabled={isWholePositive && parsedTickets >= max}
               className="grid h-11 w-11 place-items-center rounded-full border border-white/12 text-white transition hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="Add one ticket"
             >
@@ -116,6 +153,11 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
               Max {max}
             </span>
           </div>
+          {validationError && (
+            <p role="alert" className="mt-2 text-xs text-rose-300">
+              {validationError}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center justify-between border-t border-white/8 pt-5">
@@ -123,7 +165,9 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">
               Total
             </p>
-            <p className="font-display text-2xl font-semibold text-acid">{formatPrice(total)}</p>
+            <p className="font-display text-2xl font-semibold text-acid">
+              {total !== null ? formatPrice(total) : '—'}
+            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -135,8 +179,8 @@ export function BookingDialog({ event, onClose }: BookingDialogProps) {
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending}
-              className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white disabled:cursor-wait disabled:opacity-60"
+              disabled={validationError !== null || mutation.isPending}
+              className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {mutation.isPending ? 'Booking…' : 'Confirm booking'}
             </button>
