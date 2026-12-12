@@ -7,7 +7,7 @@ import { baseEvent } from '../helpers/events';
 const clock = { now: () => new Date('2026-12-12T12:00:00.000Z') };
 const app = () => createApp({ clock });
 
-async function createEvent(token: string, overrides: Record<string, unknown> = {}) {
+function createEvent(token: string, overrides: Record<string, unknown> = {}) {
   return request(app())
     .post('/api/events')
     .set('Authorization', `Bearer ${token}`)
