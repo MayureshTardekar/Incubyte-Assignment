@@ -13,6 +13,7 @@ const event: Event = {
   startsAt: '2027-01-15T18:30:00.000Z',
   price: 1499.5,
   seatsAvailable: 12,
+  imageUrl: null,
   soldOut: false,
   hasStarted: false,
   createdAt: '2026-12-01T00:00:00.000Z',
@@ -47,5 +48,21 @@ describe('EventCard', () => {
     render(<EventCard event={{ ...event, hasStarted: true }} onBook={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: 'Already started' })).toBeDisabled();
+  });
+
+  it('uses custom banner artwork when set and falls back to category artwork', () => {
+    const { container, rerender } = render(<EventCard event={event} onBook={vi.fn()} />);
+    expect(container.querySelector('img')).toHaveAttribute('src', '/banners/concert.jpg');
+
+    rerender(
+      <EventCard
+        event={{ ...event, imageUrl: 'https://cdn.example.com/custom.jpg' }}
+        onBook={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/custom.jpg',
+    );
   });
 });

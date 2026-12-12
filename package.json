@@ -15,6 +15,7 @@
     "build": "npm run build -w @encore/api && npm run build -w @encore/web",
     "start": "npm run start -w @encore/api",
     "test": "npm run test -w @encore/api && npm run test -w @encore/web",
+    "test:e2e": "playwright test",
     "test:coverage": "npm run test:coverage -w @encore/api && npm run test:coverage -w @encore/web",
     "lint": "npm run lint -w @encore/api && npm run lint -w @encore/web",
     "typecheck": "npm run typecheck -w @encore/api && npm run typecheck -w @encore/web",
@@ -27,6 +28,7 @@
     "db:reset": "npm run db:reset -w @encore/api"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.2",
     "prettier": "^3.4.2"
   }
