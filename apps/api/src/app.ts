@@ -3,8 +3,14 @@ import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
+import { systemClock, type Clock } from './lib/clock';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAuthRouter } from './modules/auth/auth.routes';
+import { createEventsRouter } from './modules/events/event.routes';
+
+export interface AppOptions {
+  clock?: Clock;
+}
 
 const allowedOrigins = env.CORS_ORIGIN.split(',')
   .map((origin) => origin.trim())
@@ -22,7 +28,8 @@ const authRateLimit = rateLimit({
   },
 });
 
-export function createApp() {
+export function createApp(options: AppOptions = {}) {
+  const clock = options.clock ?? systemClock;
   const app = express();
 
   app.disable('x-powered-by');
@@ -47,6 +54,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRateLimit, createAuthRouter());
+  app.use('/api/events', createEventsRouter({ clock }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
