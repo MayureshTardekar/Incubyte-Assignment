@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ??
-  'postgresql://encore:encore@localhost:5432/encore_test?schema=public';
+  'postgresql://encore:encore@127.0.0.1:5433/encore_test?schema=public';
 
 export default defineConfig({
   test: {
