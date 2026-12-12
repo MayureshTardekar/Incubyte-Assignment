@@ -28,6 +28,30 @@ const seats = z
   .positive('Seats must be at least 1.')
   .max(100_000, 'That is more seats than we can track.');
 
+function isSafeImageUrl(value: string): boolean {
+  if (value.startsWith('/') && !value.startsWith('//')) {
+    return value.length > 1;
+  }
+
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const optionalImageUrl = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z
+    .string()
+    .trim()
+    .max(500, 'Banner URL must be 500 characters or fewer.')
+    .refine(isSafeImageUrl, 'Enter a valid http(s) image URL or /path.')
+    .nullable()
+    .optional(),
+);
+
 export const createEventSchema = z
   .object({
     eventCode,
@@ -37,6 +61,7 @@ export const createEventSchema = z
     startsAt: parseableDate,
     price: rupees,
     seatsAvailable: seats,
+    imageUrl: optionalImageUrl,
   })
   .strict('Only event fields are accepted.');
 
@@ -48,6 +73,7 @@ export const updateEventSchema = z
     category: z.string().trim().min(2, 'Category must be at least 2 characters.').max(40).optional(),
     startsAt: parseableDate.optional(),
     price: rupees.optional(),
+    imageUrl: optionalImageUrl,
   })
   .strict('Only event details can be updated. Use add-seats to change inventory.')
   .refine((value) => Object.keys(value).length > 0, {

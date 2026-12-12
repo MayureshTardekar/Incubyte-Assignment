@@ -22,6 +22,7 @@ export function serializeBooking(booking: BookingWithEvent) {
       startsAt: booking.event.startsAt.toISOString(),
       price: booking.event.pricePaise / 100,
       seatsAvailable: booking.event.seatsAvailable,
+      imageUrl: booking.event.imageUrl ?? null,
     },
   };
 }

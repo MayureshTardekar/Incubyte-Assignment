@@ -17,6 +17,7 @@ export function toEventResponse(event: Event, now: Date) {
     startsAt: event.startsAt.toISOString(),
     price: event.pricePaise / 100,
     seatsAvailable: event.seatsAvailable,
+    imageUrl: event.imageUrl ?? null,
     soldOut: event.seatsAvailable === 0,
     hasStarted: event.startsAt.getTime() <= now.getTime(),
     createdAt: event.createdAt.toISOString(),
@@ -40,6 +41,7 @@ export async function createEvent(input: {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+  imageUrl?: string | null;
 }): Promise<Event> {
   try {
     return await prisma.event.create({
@@ -51,6 +53,7 @@ export async function createEvent(input: {
         startsAt: new Date(input.startsAt),
         pricePaise: toPaise(input.price),
         seatsAvailable: input.seatsAvailable,
+        imageUrl: input.imageUrl ?? null,
       },
     });
   } catch (error) {
@@ -71,6 +74,7 @@ export async function updateEvent(
     category: string;
     startsAt: string;
     price: number;
+    imageUrl: string | null;
   }>,
 ): Promise<Event> {
   const data: Prisma.EventUpdateInput = {};
@@ -81,6 +85,7 @@ export async function updateEvent(
   if (input.category !== undefined) data.category = input.category;
   if (input.startsAt !== undefined) data.startsAt = new Date(input.startsAt);
   if (input.price !== undefined) data.pricePaise = toPaise(input.price);
+  if (input.imageUrl !== undefined) data.imageUrl = input.imageUrl;
 
   try {
     return await prisma.event.update({ where: { id }, data });

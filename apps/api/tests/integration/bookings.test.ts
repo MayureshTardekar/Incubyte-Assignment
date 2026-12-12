@@ -33,7 +33,7 @@ describe('bookings', () => {
   it('books tickets, decrements seats, and snapshots the price and time', async () => {
     const admin = await createAdmin();
     const user = await createUser();
-    const event = await makeEvent(admin.token);
+    const event = await makeEvent(admin.token, { imageUrl: '/banners/concert.png' });
 
     const response = await book(user.token, event.id, 2);
 
@@ -51,6 +51,7 @@ describe('bookings', () => {
       eventCode: 'ENC-001',
       name: 'Sunburn Arena',
       startsAt: futureDate,
+      imageUrl: '/banners/concert.png',
     });
 
     const updated = await prisma.event.findUnique({ where: { id: event.id } });

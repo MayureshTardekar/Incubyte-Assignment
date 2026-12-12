@@ -29,6 +29,7 @@ describe('events', () => {
       startsAt: futureDate,
       price: 1499.5,
       seatsAvailable: 120,
+      imageUrl: null,
       soldOut: false,
     });
     expect(response.body.event.id).toEqual(expect.any(String));
@@ -330,5 +331,39 @@ describe('events', () => {
 
     expect((await prisma.event.findUnique({ where: { id: created.body.event.id } }))?.seatsAvailable)
       .toBe(25);
+  });
+
+  it('stores, updates, clears, and validates optional event banner URLs', async () => {
+    const admin = await createAdmin();
+
+    const invalidUrl = await createEvent(admin.token, {
+      eventCode: 'BAD-IMG',
+      imageUrl: 'javascript:alert(1)',
+    });
+    expect(invalidUrl.status).toBe(400);
+    expect(invalidUrl.body.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: 'imageUrl' })]),
+    );
+
+    const created = await createEvent(admin.token, {
+      eventCode: 'BANNER-01',
+      imageUrl: 'https://cdn.example.com/shows/sunburn.jpg',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.event.imageUrl).toBe('https://cdn.example.com/shows/sunburn.jpg');
+
+    const updated = await request(app())
+      .put(`/api/events/${created.body.event.id}`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({ imageUrl: '/banners/concert.png' });
+    expect(updated.status).toBe(200);
+    expect(updated.body.event.imageUrl).toBe('/banners/concert.png');
+
+    const cleared = await request(app())
+      .put(`/api/events/${created.body.event.id}`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({ imageUrl: '' });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.event.imageUrl).toBeNull();
   });
 });
