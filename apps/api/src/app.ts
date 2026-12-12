@@ -4,7 +4,7 @@ export function createApp() {
   const app = express();
 
   app.get('/api/health', (_request, response) => {
-    response.status(501).json({ message: 'Not implemented yet.' });
+    response.status(200).json({ status: 'ok' });
   });
 
   return app;
