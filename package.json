@@ -1,0 +1,33 @@
+{
+  "name": "encore-ticket-booking",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Encore - a full-stack event ticket booking system built with TDD.",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @encore/api\" \"npm run dev -w @encore/web\"",
+    "build": "npm run build -w @encore/api && npm run build -w @encore/web",
+    "start": "npm run start -w @encore/api",
+    "test": "npm run test -w @encore/api && npm run test -w @encore/web",
+    "test:coverage": "npm run test:coverage -w @encore/api && npm run test:coverage -w @encore/web",
+    "lint": "npm run lint -w @encore/api && npm run lint -w @encore/web",
+    "typecheck": "npm run typecheck -w @encore/api && npm run typecheck -w @encore/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "npm run db:generate -w @encore/api",
+    "db:migrate": "npm run db:migrate -w @encore/api",
+    "db:deploy": "npm run db:deploy -w @encore/api",
+    "db:seed": "npm run db:seed -w @encore/api",
+    "db:reset": "npm run db:reset -w @encore/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2"
+  }
+}
