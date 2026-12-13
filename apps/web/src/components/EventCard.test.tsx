@@ -52,7 +52,7 @@ describe('EventCard', () => {
 
   it('uses custom banner artwork when set and falls back to category artwork', () => {
     const { container, rerender } = render(<EventCard event={event} onBook={vi.fn()} />);
-    expect(container.querySelector('img')).toHaveAttribute('src', '/banners/concert.jpg');
+    expect(container.querySelector('img')).toHaveAttribute('src', '/images/concert-800.webp');
 
     rerender(
       <EventCard

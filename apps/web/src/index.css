@@ -1,13 +1,229 @@
 @import 'tailwindcss';
 
-@theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #08080c;
-  --color-panel: #101017;
-  --color-acid: #d4ff3f;
-  --color-amber: #ffb347;
+/* Self-hosted Latin subsets + measured fallback metrics (Chromium canvas audit) */
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin.woff2') format('woff2-variations');
 }
+
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia');
+  size-adjust: 94.26%;
+  ascent-override: 103.96%;
+  descent-override: 27.58%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 107.12%;
+  ascent-override: 90.55%;
+  descent-override: 22.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Mono Fallback';
+  src: local('Courier New');
+  size-adjust: 99.98%;
+  ascent-override: 103.02%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-display: 'Fraunces Variable', 'Fraunces Fallback', Georgia, serif;
+  --font-sans: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #F6F0E4;
+  --color-surface: #FFFBF2;
+  --color-surface-2: #EFE6D6;
+  --color-ink: #17130E;
+  --color-ink-soft: #3A3128;
+  --color-muted: #716657;
+  --color-line: #E2D6C3;
+  --color-line-strong: #CBBAA2;
+  --color-accent: #D93A2B;
+  --color-accent-ink: #B3261E;
+  --color-gold: #E9B44C;
+  --color-success: #2F6B4F;
+  --color-danger: #B3261E;
+  --color-focus: #17130E;
+
+  /* Compatibility aliases cleanly mapped to warm ink/paper while migrating components */
+  --color-panel: #FFFBF2;
+  --color-acid: #D93A2B;
+  --color-amber: #E9B44C;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    scroll-padding-top: 5.5rem;
+  }
+
+  html,
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--color-gold);
+    color: var(--color-ink);
+  }
+
+  input,
+  select,
+  textarea {
+    color-scheme: light;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle paper grain at ~2.5% opacity on desktop/tablet only */
+@media (min-width: 480px) {
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  }
+}
+
+/* Editorial card offset border & subtle ticket perforation */
+.box-office-shadow {
+  box-shadow: 0 3px 0 0 var(--color-line-strong);
+}
+
+.box-office-shadow-lg {
+  box-shadow: 0 6px 0 0 var(--color-line-strong);
+}
+
+.ticket-perforation {
+  background-image: radial-gradient(circle, var(--color-line-strong) 1.5px, transparent 1.5px);
+  background-size: 10px 3px;
+  background-position: center;
+  background-repeat: repeat-x;
+  height: 3px;
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  animation: marquee-scroll 30s linear infinite;
+}
+
+@keyframes stamp-settle {
+  0% {
+    opacity: 0;
+    transform: scale(1.22) rotate(-9deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+.animate-stamp {
+  animation: stamp-settle 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-marquee {
+    animation: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body::before,
+  header,
+  footer,
+  nav,
+  [data-print-hide='true'] {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  [data-print-pass='true'] {
+    break-inside: avoid;
+    border: 1.5px solid #000000 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
+
 
 :root {
   color-scheme: dark;
