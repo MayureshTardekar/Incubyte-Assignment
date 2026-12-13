@@ -157,6 +157,7 @@ describe('MyBookingsPage', () => {
   it('exports an RFC-5545 calendar file when clicking Add to calendar', async () => {
     const createObjectURL = vi.fn(() => 'blob:mock-ics');
     const revokeObjectURL = vi.fn();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
     Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true });
 
@@ -166,6 +167,8 @@ describe('MyBookingsPage', () => {
     await userEvent.click(within(upcomingCard).getByRole('button', { name: /add to calendar/i }));
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-ics');
+    clickSpy.mockRestore();
   });
 });

@@ -83,7 +83,7 @@ export function AdminEventsPage() {
           className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-base font-semibold text-surface transition hover:bg-accent-ink box-office-shadow"
         >
           <Plus className="h-4 w-4" />
-          Create event
+          New event
         </button>
       </div>
 
@@ -157,7 +157,7 @@ export function AdminEventsPage() {
                 }}
                 className="min-h-[44px] rounded-lg bg-accent px-5 py-2 text-base font-semibold text-surface transition hover:bg-accent-ink"
               >
-                Create event
+                New event
               </button>
             }
           />
@@ -171,7 +171,7 @@ export function AdminEventsPage() {
                 className={cn(
                   'flex flex-col gap-4 overflow-hidden rounded-2xl border p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between',
                   item.hasStarted
-                    ? 'border-line bg-surface-2/75 opacity-85'
+                    ? 'border-line bg-surface-2'
                     : 'border-line-strong bg-surface box-office-shadow',
                 )}
               >

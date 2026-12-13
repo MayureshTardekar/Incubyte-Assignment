@@ -9,10 +9,10 @@ test('a member can register from the landing flow, book seats, and cancel', asyn
   await expect(page.getByRole('heading', { name: /your seat at the best nights in town/i })).toBeVisible();
   await page.getByRole('link', { name: /find your next night out/i }).click();
   await expect(page).toHaveURL(/\/login/);
-  await expect(page.getByRole('heading', { name: /good to see you/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /the box office is open/i })).toBeVisible();
 
   await page.getByRole('link', { name: /create an account/i }).click();
-  await expect(page.getByRole('heading', { name: /make it official/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /claim your box office pass/i })).toBeVisible();
 
   await page.getByLabel('Full name').fill('E2E Member');
   await page.getByLabel('Email').fill(`e2e-${unique}@encore.dev`);

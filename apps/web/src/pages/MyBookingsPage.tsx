@@ -229,11 +229,11 @@ export function MyBookingsPage() {
                   className={cn(
                     'flex flex-col overflow-hidden rounded-2xl border transition md:flex-row',
                     isCancelled
-                      ? 'border-line bg-surface-2/80 opacity-85 grayscale-[0.45]'
+                      ? 'border-line bg-surface-2'
                       : 'border-line-strong bg-surface box-office-shadow',
                   )}
                 >
-                  <div className="relative h-40 w-full shrink-0 overflow-hidden bg-surface-2 md:h-auto md:w-52">
+                  <div className={cn('relative h-40 w-full shrink-0 overflow-hidden bg-surface-2 md:h-auto md:w-52', isCancelled && 'grayscale-[0.55]')}>
                     <PosterPicture
                       event={booking.event}
                       alt={booking.event.name}

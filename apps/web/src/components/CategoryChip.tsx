@@ -1,7 +1,7 @@
 import { cn } from '../lib/cn';
 
 const styles: Record<string, string> = {
-  concert: 'border-accent-ink/30 bg-accent/12 text-accent-ink',
+  concert: 'border-accent-ink/35 bg-surface text-accent-ink',
   music: 'border-ink/25 bg-surface-2 text-ink',
   conference: 'border-ink/25 bg-gold/35 text-ink',
   comedy: 'border-ink/25 bg-gold/50 text-ink',

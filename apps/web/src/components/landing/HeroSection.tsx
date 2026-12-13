@@ -85,11 +85,6 @@ export function HeroSection() {
                 height={900}
                 eager
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/35 to-transparent px-4 pb-3 pt-8">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-surface">
-                  Open-air season · Evening gate opens 6:30 pm IST
-                </p>
-              </div>
             </div>
           </div>
 

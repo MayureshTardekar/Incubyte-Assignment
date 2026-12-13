@@ -8,7 +8,7 @@ import { Wordmark } from './Wordmark';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors',
+    'inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium',
     isActive
       ? 'bg-ink text-surface'
       : 'text-ink-soft hover:bg-surface-2 hover:text-ink',

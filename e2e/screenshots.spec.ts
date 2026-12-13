@@ -18,7 +18,7 @@ async function loginAsDemo(page: Page, role: 'admin' | 'member') {
 test('capture the login screen', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: /good to see you/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /the box office is open/i })).toBeVisible();
   await page.screenshot({ path: `${output}/01-login.png`, animations: 'disabled' });
 });
 

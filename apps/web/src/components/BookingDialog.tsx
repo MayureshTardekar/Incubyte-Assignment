@@ -203,7 +203,7 @@ export function BookingDialog({
                         setServerError(null);
                         setRawCount(String(qty));
                       }}
-                      aria-label={`Select ${qty} ${pluralize(qty, 'ticket')}`}
+                      aria-label={`Choose quantity ${qty}`}
                       className={cn(
                         'min-h-[36px] rounded-md border px-3 py-1 font-mono text-xs transition disabled:cursor-not-allowed disabled:opacity-40',
                         selected

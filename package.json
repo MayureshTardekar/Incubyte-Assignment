@@ -28,6 +28,7 @@
     "db:reset": "npm run db:reset -w @encore/api"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.2",
     "prettier": "^3.4.2"

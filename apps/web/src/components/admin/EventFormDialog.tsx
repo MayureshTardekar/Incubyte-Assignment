@@ -85,7 +85,7 @@ export function EventFormDialog({
       return createEvent(payload);
     },
     onSuccess: (saved) => {
-      toast.success(isEdit ? `Updated ${saved.name}.` : `Published ${saved.name}.`);
+      toast.success(isEdit ? `Updated ${saved.name}.` : `${saved.name} is live.`);
       queryClient.invalidateQueries({ queryKey: ['admin', 'events'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       onClose();
@@ -212,18 +212,20 @@ export function EventFormDialog({
             >
               Category
             </label>
-            <select
+            <input
               id="event-category"
+              type="text"
+              list="encore-event-categories"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base capitalize text-ink focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
-            >
+              placeholder="concert, music, comedy..."
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base text-ink focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
+            />
+            <datalist id="encore-event-categories">
               {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
+                <option key={cat} value={cat} />
               ))}
-            </select>
+            </datalist>
           </div>
         </div>
 
