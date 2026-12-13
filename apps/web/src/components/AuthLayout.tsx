@@ -1,96 +1,118 @@
 import type { ReactNode } from 'react';
-import { CalendarCheck, ShieldCheck, Ticket } from 'lucide-react';
-import { HERO_BANNER } from '../lib/banners';
+import { ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AUTH_ASSET } from '../lib/banners';
+import { SkipLink } from './RouteMeta';
 import { Wordmark } from './Wordmark';
-
-const highlights = [
-  {
-    icon: Ticket,
-    title: 'Seats you can trust',
-    body: 'Atomic inventory means the last seat goes to exactly one person.',
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Plans change, we get it',
-    body: 'Cancel before the show and your seats return to the pool instantly.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Fair from the start',
-    body: 'Prices are locked at booking time, so your total never moves.',
-  },
-];
+import { PosterPicture } from './ticket/PosterPicture';
+import { Stamp } from './ticket/Stamp';
+import { TicketStub } from './ticket/TicketStub';
 
 export function AuthLayout({
   eyebrow,
   title,
   subtitle,
   children,
+  footer,
 }: {
   eyebrow: string;
   title: string;
   subtitle: string;
   children: ReactNode;
+  footer: ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <aside className="relative hidden overflow-hidden border-r border-white/8 p-10 lg:flex lg:flex-col lg:justify-between">
-        <img
-          src={HERO_BANNER}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/85 to-ink/70"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -left-24 top-1/3 h-96 w-96 rounded-full bg-acid/[0.07] blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-amber/[0.06] blur-3xl"
-        />
+    <div className="min-h-screen bg-paper text-ink">
+      <SkipLink />
+      <div className="grid min-h-screen lg:grid-cols-12">
+        <div className="flex flex-col justify-between px-4 py-6 sm:px-8 sm:py-8 lg:col-span-6">
+          <header className="flex items-center justify-between gap-4">
+            <Wordmark to="/" />
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs uppercase tracking-[0.14em] text-muted transition hover:text-ink"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to box office
+            </Link>
+          </header>
 
-        <Wordmark to="/login" />
+          <div className="my-5 overflow-hidden rounded-2xl border border-line-strong bg-surface p-1.5 box-office-shadow lg:hidden">
+            <div className="relative h-40 overflow-hidden rounded-xl bg-surface-2">
+              <PosterPicture
+                asset={AUTH_ASSET}
+                alt="Encore travertine box office lobby with ruby velvet curtains"
+                width={600}
+                height={800}
+                eager
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/35 to-transparent px-4 pb-2.5 pt-6">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-surface">
+                  Encore Box Office · Mumbai &amp; Goa
+                </p>
+              </div>
+            </div>
+          </div>
 
-        <div className="relative max-w-xl">
-          <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-acid">
-            {eyebrow}
-          </p>
-          <h1 className="mt-5 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-white xl:text-6xl">
-            {title}
-          </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-white/50">{subtitle}</p>
+          <main id="main-content" tabIndex={-1} className="mx-auto my-4 w-full max-w-md focus:outline-none lg:my-8">
+            <div className="rounded-2xl border border-line-strong bg-surface p-6 sm:p-8 box-office-shadow">
+              <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-accent-ink">
+                {eyebrow}
+              </p>
+              <h1
+                data-route-heading="true"
+                tabIndex={-1}
+                className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink focus:outline-none"
+              >
+                {title}
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>
 
-          <ul className="mt-12 space-y-5">
-            {highlights.map(({ icon: Icon, title: itemTitle, body }) => (
-              <li key={itemTitle} className="flex gap-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-acid/20 bg-acid/[0.07] text-acid">
-                  <Icon className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <p className="text-sm font-medium text-white">{itemTitle}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-white/40">{body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+              <div className="mt-6">{children}</div>
+              <div className="mt-6 border-t border-line pt-5">{footer}</div>
+            </div>
+          </main>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span className="font-mono uppercase tracking-[0.16em]">Encore Box Office</span>
+            <span>Locked INR receipts · Atomic seat locks</span>
+          </footer>
         </div>
 
-        <p className="relative font-mono text-[10px] uppercase tracking-[0.25em] text-white/25">
-          Encore · Find your next night out
-        </p>
-      </aside>
+        <aside
+          aria-label="Encore foyer showcase"
+          className="relative hidden lg:col-span-6 lg:block lg:p-4"
+        >
+          <div className="sticky top-4 h-[calc(100dvh-2rem)] overflow-hidden rounded-3xl border border-line-strong bg-surface p-2 box-office-shadow-lg">
+            <div className="relative h-full w-full overflow-hidden rounded-2xl bg-surface-2">
+              <PosterPicture
+                asset={AUTH_ASSET}
+                alt="Warm stone theatre archways and crimson velvet entrance curtains"
+                width={1200}
+                height={1600}
+                eager
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" />
 
-      <main className="relative flex min-h-screen flex-col items-center justify-center px-5 py-12 sm:px-10">
-        <div className="mb-8 lg:hidden">
-          <Wordmark to="/login" />
-        </div>
-        <div className="w-full max-w-md">{children}</div>
-      </main>
+              <div className="absolute inset-x-6 bottom-6 space-y-4">
+                <TicketStub serial="ENC · PASS LEDGER" rightLabel="IST · INR" className="max-w-sm">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div>
+                      <p className="font-display text-base font-semibold text-ink">
+                        One account for every curtain call
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Direct seat inventory, no middleman markups.
+                      </p>
+                    </div>
+                    <Stamp label="Open" variant="confirmed" />
+                  </div>
+                </TicketStub>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

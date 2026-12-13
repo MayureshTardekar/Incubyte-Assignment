@@ -1,31 +1,25 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
-import { toast } from 'sonner';
+import { useId, useState, type FormEvent } from 'react';
+import { Eye, EyeOff, Loader2, LogIn, Sparkles } from 'lucide-react';
+import { AuthFooterLink } from '../components/AppShell';
+import { AuthLayout } from '../components/AuthLayout';
+import { RouteMeta } from '../components/RouteMeta';
 import { useAuth } from '../auth/context';
 import { apiErrorMessage } from '../lib/api';
-import { safeRedirect } from '../lib/routes';
-import { AuthLayout } from '../components/AuthLayout';
 
 export function LoginPage() {
   const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const stateFrom = (location.state as { from?: string } | null)?.from;
-  const nextQuery = searchParams.get('next');
-  const from = safeRedirect(nextQuery ?? stateFrom);
+  const emailId = useId();
+  const passwordId = useId();
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-
     if (!email.trim() || !password) {
       setError('Enter your email and password.');
       return;
@@ -33,136 +27,134 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      const user = await login(email.trim(), password);
-      toast.success(`Welcome back, ${user.name.split(' ')[0]}.`);
-      navigate(from, { replace: true });
-    } catch (loginError) {
-      const message = apiErrorMessage(loginError);
-      setError(message);
-      toast.error(message);
+      await login(email.trim(), password);
+    } catch (err) {
+      setError(apiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
   }
 
-  function fillDemo(demoEmail: string, demoPassword: string) {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
+  function fillDemo(role: 'user' | 'admin') {
     setError(null);
+    if (role === 'admin') {
+      setEmail('admin@encore.dev');
+      setPassword('Admin@1234');
+    } else {
+      setEmail('demo@encore.dev');
+      setPassword('Demo@1234');
+    }
   }
 
   return (
-    <AuthLayout
-      eyebrow="Welcome back"
-      title="Your next great night starts here."
-      subtitle="Sign in to discover upcoming gigs, reserve seats in seconds, and keep every ticket in one place."
-    >
-      <div className="rounded-3xl border border-white/10 bg-panel/70 p-7 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-acid">Sign in</p>
-        <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-white">
-          Good to see you
-        </h2>
-        <p className="mt-2 text-sm text-white/45">
-          New here?{' '}
-          <Link
-            to={nextQuery ? `/register?next=${encodeURIComponent(from)}` : '/register'}
-            state={stateFrom ? { from: stateFrom } : undefined}
-            className="font-medium text-acid underline-offset-4 hover:underline"
-          >
-            Create an account
-          </Link>
-        </p>
+    <>
+      <RouteMeta title="Sign in · Encore" />
+      <AuthLayout
+        eyebrow="Box office window"
+        title="The box office is open."
+        subtitle="Sign in to browse live seat inventory, reserve passes, or open the event control room."
+        footer={<AuthFooterLink prompt="New to Encore?" to="/register" label="Create an account" />}
+      >
+        <div className="mb-5 rounded-xl border border-dashed border-line-strong bg-paper p-3.5">
+          <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+            <Sparkles className="h-3.5 w-3.5 text-accent-ink" />
+            Quick reviewer access
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => fillDemo('user')}
+              className="min-h-[40px] rounded-lg border border-line-strong bg-surface px-3 py-2 text-left transition hover:bg-surface-2"
+            >
+              <span className="block text-xs font-semibold text-ink">Member demo</span>
+              <span className="block truncate font-mono text-[11px] text-muted">demo@encore.dev</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo('admin')}
+              className="min-h-[40px] rounded-lg border border-line-strong bg-surface px-3 py-2 text-left transition hover:bg-surface-2"
+            >
+              <span className="block text-xs font-semibold text-ink">Admin demo</span>
+              <span className="block truncate font-mono text-[11px] text-muted">admin@encore.dev</span>
+            </button>
+          </div>
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-medium text-danger"
+            >
+              {error}
+            </div>
+          )}
+
           <div>
             <label
-              htmlFor="login-email"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45"
+              htmlFor={emailId}
+              className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-soft"
             >
               Email
             </label>
             <input
-              id="login-email"
+              id={emailId}
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@example.com"
-              className="h-12 w-full rounded-xl border border-white/12 bg-ink/70 px-4 text-sm text-white placeholder:text-white/25 focus:border-acid/60 focus:outline-none"
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@domain.com"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
           </div>
 
           <div>
             <label
-              htmlFor="login-password"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45"
+              htmlFor={passwordId}
+              className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-soft"
             >
               Password
             </label>
             <div className="relative">
               <input
-                id="login-password"
+                id={passwordId}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="••••••••"
-                className="h-12 w-full rounded-xl border border-white/12 bg-ink/70 px-4 pr-12 text-sm text-white placeholder:text-white/25 focus:border-acid/60 focus:outline-none"
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper pl-3.5 pr-12 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-muted transition hover:text-ink"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
-            >
-              {error}
-            </p>
-          )}
-
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-acid font-semibold text-ink transition hover:bg-white disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-base font-semibold text-surface transition hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <LogIn className="h-4 w-4" />
-            {submitting ? 'Signing in…' : 'Sign in'}
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Signing in...
+              </>
+            ) : (
+              <>
+                <LogIn className="h-4 w-4" />
+                Sign in
+              </>
+            )}
           </button>
         </form>
-
-        <div className="mt-7 border-t border-white/8 pt-5">
-          <p className="text-center font-mono text-[10px] uppercase tracking-[0.2em] text-white/30">
-            Reviewer shortcuts
-          </p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => fillDemo('admin@encore.dev', 'Admin@1234')}
-              className="rounded-xl border border-white/10 px-3 py-2 text-left text-xs transition hover:border-acid/40 hover:bg-white/[0.03]"
-            >
-              <span className="block font-medium text-white">Admin demo</span>
-              <span className="text-white/35">Full event management</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo('demo@encore.dev', 'Demo@1234')}
-              className="rounded-xl border border-white/10 px-3 py-2 text-left text-xs transition hover:border-acid/40 hover:bg-white/[0.03]"
-            >
-              <span className="block font-medium text-white">Member demo</span>
-              <span className="text-white/35">Browse and book</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </AuthLayout>
+      </AuthLayout>
+    </>
   );
 }

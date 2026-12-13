@@ -1,30 +1,27 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, UserPlus } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
+import { Loader2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { AuthFooterLink } from '../components/AppShell';
+import { AuthLayout } from '../components/AuthLayout';
+import { RouteMeta } from '../components/RouteMeta';
 import { useAuth } from '../auth/context';
 import { apiErrorMessage } from '../lib/api';
-import { safeRedirect } from '../lib/routes';
-import { AuthLayout } from '../components/AuthLayout';
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const stateFrom = (location.state as { from?: string } | null)?.from;
-  const nextQuery = searchParams.get('next');
-  const destination = safeRedirect(nextQuery ?? stateFrom);
+  const nameId = useId();
+  const emailId = useId();
+  const passwordId = useId();
+  const confirmId = useId();
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
 
@@ -32,7 +29,7 @@ export function RegisterPage() {
       setError('Please enter your full name.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!email.includes('@')) {
       setError('Enter a valid email address.');
       return;
     }
@@ -40,149 +37,132 @@ export function RegisterPage() {
       setError('Password must be at least 8 characters.');
       return;
     }
-    if (password !== confirmPassword) {
+    if (password !== confirm) {
       setError('Passwords do not match.');
       return;
     }
 
     setSubmitting(true);
     try {
-      const user = await register(name.trim(), email.trim(), password);
-      toast.success(`Welcome to Encore, ${user.name.split(' ')[0]}.`);
-      navigate(destination, { replace: true });
-    } catch (registerError) {
-      const message = apiErrorMessage(registerError);
-      setError(message);
-      toast.error(message);
+      await register(name.trim(), email.trim(), password);
+      toast.success('Welcome to Encore.');
+    } catch (err) {
+      setError(apiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <AuthLayout
-      eyebrow="Join Encore"
-      title="Good nights begin with a good seat."
-      subtitle="Create a free account to book tickets, track your plans, and never miss a show again."
-    >
-      <div className="rounded-3xl border border-white/10 bg-panel/70 p-7 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-acid">Create account</p>
-        <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-white">
-          Make it official
-        </h2>
-        <p className="mt-2 text-sm text-white/45">
-          Already have an account?{' '}
-          <Link
-            to={nextQuery ? `/login?next=${encodeURIComponent(destination)}` : '/login'}
-            state={stateFrom ? { from: stateFrom } : undefined}
-            className="font-medium text-acid underline-offset-4 hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
+    <>
+      <RouteMeta title="Create account · Encore" />
+      <AuthLayout
+        eyebrow="Join Encore"
+        title="Claim your box office pass."
+        subtitle="Create a free account to discover upcoming shows and manage your bookings cleanly."
+        footer={<AuthFooterLink prompt="Already have an account?" to="/login" label="Sign in" />}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-medium text-danger"
+            >
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
           <div>
             <label
-              htmlFor="register-name"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45"
+              htmlFor={nameId}
+              className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-soft"
             >
               Full name
             </label>
             <input
-              id="register-name"
+              id={nameId}
               type="text"
               autoComplete="name"
               value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Mayuresh Tardekar"
-              className="h-12 w-full rounded-xl border border-white/12 bg-ink/70 px-4 text-sm text-white placeholder:text-white/25 focus:border-acid/60 focus:outline-none"
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Aarav Mehta"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
           </div>
 
           <div>
             <label
-              htmlFor="register-email"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45"
+              htmlFor={emailId}
+              className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-soft"
             >
               Email
             </label>
             <input
-              id="register-email"
+              id={emailId}
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@example.com"
-              className="h-12 w-full rounded-xl border border-white/12 bg-ink/70 px-4 text-sm text-white placeholder:text-white/25 focus:border-acid/60 focus:outline-none"
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@domain.com"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
           </div>
 
           <div>
             <label
-              htmlFor="register-password"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45"
+              htmlFor={passwordId}
+              className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-soft"
             >
               Password
             </label>
-            <div className="relative">
-              <input
-                id="register-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="At least 8 characters"
-                className="h-12 w-full rounded-xl border border-white/12 bg-ink/70 px-4 pr-12 text-sm text-white placeholder:text-white/25 focus:border-acid/60 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            <input
+              id={passwordId}
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
+            />
           </div>
 
           <div>
             <label
-              htmlFor="register-confirm-password"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45"
+              htmlFor={confirmId}
+              className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-soft"
             >
               Confirm password
             </label>
             <input
-              id="register-confirm-password"
-              type={showPassword ? 'text' : 'password'}
+              id={confirmId}
+              type="password"
               autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              placeholder="Repeat your password"
-              className="h-12 w-full rounded-xl border border-white/12 bg-ink/70 px-4 text-sm text-white placeholder:text-white/25 focus:border-acid/60 focus:outline-none"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Re-enter your password"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3.5 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
           </div>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
-            >
-              {error}
-            </p>
-          )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-acid font-semibold text-ink transition hover:bg-white disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-base font-semibold text-surface transition hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <UserPlus className="h-4 w-4" />
-            {submitting ? 'Creating account…' : 'Create account'}
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Creating account...
+              </>
+            ) : (
+              <>
+                <UserPlus className="h-4 w-4" />
+                Create account
+              </>
+            )}
           </button>
         </form>
-      </div>
-    </AuthLayout>
+      </AuthLayout>
+    </>
   );
 }
