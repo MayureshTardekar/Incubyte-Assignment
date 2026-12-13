@@ -96,10 +96,10 @@ export function AdminEventsPage() {
 
           <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'All events', value: stats.total.toString() },
-              { label: 'Upcoming', value: stats.upcoming.toString() },
-              { label: 'Sold out', value: stats.soldOut.toString() },
-              { label: 'Seats open', value: stats.seats.toLocaleString('en-IN') },
+              { label: 'All events', value: isPending ? '—' : stats.total.toString() },
+              { label: 'Upcoming', value: isPending ? '—' : stats.upcoming.toString() },
+              { label: 'Sold out', value: isPending ? '—' : stats.soldOut.toString() },
+              { label: 'Seats open', value: isPending ? '—' : stats.seats.toLocaleString('en-IN') },
             ].map((stat) => (
               <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
                 <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
@@ -215,7 +215,7 @@ export function AdminEventsPage() {
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-1.5 truncate font-display text-lg font-semibold text-white">
+                  <h3 className="mt-1.5 line-clamp-2 font-display text-lg font-semibold text-white sm:truncate">
                     {event.name}
                   </h3>
                   <p className="truncate text-sm text-white/40">{event.venue}</p>

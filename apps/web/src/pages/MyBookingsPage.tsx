@@ -76,10 +76,10 @@ export function MyBookingsPage() {
 
           <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Upcoming', value: stats.upcoming.toString() },
-              { label: 'Confirmed', value: stats.confirmed.toString() },
-              { label: 'Tickets', value: stats.tickets.toString() },
-              { label: 'Total spent', value: formatPrice(stats.spend) },
+              { label: 'Upcoming', value: isPending ? '—' : stats.upcoming.toString() },
+              { label: 'Confirmed', value: isPending ? '—' : stats.confirmed.toString() },
+              { label: 'Tickets', value: isPending ? '—' : stats.tickets.toString() },
+              { label: 'Total spent', value: isPending ? '—' : formatPrice(stats.spend) },
             ].map((stat) => (
               <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
                 <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
@@ -94,14 +94,20 @@ export function MyBookingsPage() {
 
       <section className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-full border border-white/10 bg-panel/60 p-1">
+          <div
+            role="tablist"
+            aria-label="Filter bookings by status"
+            className="inline-flex rounded-full border border-white/10 bg-panel/60 p-1"
+          >
             {(['all', 'confirmed', 'cancelled'] as const).map((value) => (
               <button
                 key={value}
                 type="button"
+                role="tab"
+                aria-selected={tab === value}
                 onClick={() => setTab(value)}
                 className={cn(
-                  'rounded-full px-4 py-1.5 text-xs font-medium capitalize transition',
+                  'min-h-[40px] rounded-full px-4 py-2 text-xs font-medium capitalize transition',
                   tab === value ? 'bg-white text-ink' : 'text-white/50 hover:text-white',
                 )}
               >
@@ -271,7 +277,7 @@ export function MyBookingsPage() {
                     ) : (
                       <span className="text-right text-[11px] text-white/30">
                         {cancelled
-                          ? `Cancelled ${booking.cancelledAt ? formatTime(booking.cancelledAt) : ''}`
+                          ? `Cancelled ${booking.cancelledAt ? formatDateTime(booking.cancelledAt) : ''}`
                           : started
                             ? 'Event has started'
                             : `${formatTime(booking.event.startsAt)} start`}

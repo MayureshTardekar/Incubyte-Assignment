@@ -69,7 +69,7 @@ export function App() {
 
           <Toaster
             theme="dark"
-            position="top-center"
+            position="bottom-center"
             closeButton
             toastOptions={{
               style: {

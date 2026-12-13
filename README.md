@@ -182,7 +182,7 @@ npm run test:e2e       # Playwright end-to-end flows
 ```
 
 - **Backend (`@encore/api`):** **53 integration tests** across 5 suites running against real PostgreSQL (`encore_test`), achieving **94.37% statements/lines, 87.91% branches, 95.45% functions** — including a `Promise.all` concurrency test proving two simultaneous bookings for the last seat never oversell.
-- **Frontend (`@encore/web`):** **33 tests** across 11 suites covering booking dialog validation & totals, My Bookings cancel eligibility, route guards, auth forms, filter bar, event card disabled states, category/custom banner fallback, admin event form validation, and the 401 session interceptor.
+- **Frontend (`@encore/web`):** **35 tests** across 12 suites covering booking dialog validation & totals, My Bookings cancel eligibility & ARIA tabs, EventsPage filter empty-states & loading states, route guards, auth forms, filter bar, event card disabled states, category/custom banner fallback, admin create/edit event form validation, and the 401 session interceptor.
 - **E2E (`e2e/`):** **7 Playwright tests** covering end-to-end registration/booking/cancellation, admin CRUD/restock, and desktop/mobile screenshots.
 - **TDD commit history:** Backend features were built with separate `(red)` failing test commits followed by `(green)` implementation commits. *Note: `(red)` commits intentionally fail CI because they record the failing test step prior to implementation.*
 

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Event } from '../../lib/types';
 import { EventFormDialog } from './EventFormDialog';
 
 const { createEventMock, updateEventMock, toastSuccessMock } = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ vi.mock('sonner', () => ({
   },
 }));
 
-function renderForm() {
+function renderForm(event: Event | null = null) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -36,7 +37,7 @@ function renderForm() {
     onClose,
     ...render(
       <QueryClientProvider client={client}>
-        <EventFormDialog open event={null} onClose={onClose} />
+        <EventFormDialog open event={event} onClose={onClose} />
       </QueryClientProvider>,
     ),
   };
@@ -89,6 +90,52 @@ describe('EventFormDialog', () => {
         expect.objectContaining({
           eventCode: 'ENC-99',
           imageUrl: 'https://cdn.example.com/indie.jpg',
+        }),
+      ),
+    );
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('prefills existing event values in edit mode, omits seats input, and calls updateEvent', async () => {
+    const existing: Event = {
+      id: 'e-edit',
+      eventCode: 'JAZZ-01',
+      name: 'Midnight Jazz',
+      venue: 'Blue Frog, Mumbai',
+      category: 'music',
+      startsAt: '2027-06-15T14:00:00.000Z',
+      price: 899,
+      seatsAvailable: 60,
+      imageUrl: null,
+      soldOut: false,
+      hasStarted: false,
+      createdAt: '2026-12-12T10:00:00.000Z',
+      updatedAt: '2026-12-12T10:00:00.000Z',
+    };
+    updateEventMock.mockResolvedValue({ ...existing, name: 'Midnight Jazz Deluxe', price: 999 });
+
+    const { onClose } = renderForm(existing);
+
+    expect(screen.getByLabelText('Event code')).toHaveValue('JAZZ-01');
+    expect(screen.queryByLabelText('Seats available')).toBeNull();
+
+    const nameInput = screen.getByLabelText('Event name');
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, 'Midnight Jazz Deluxe');
+
+    const priceInput = screen.getByLabelText('Ticket price (₹)');
+    await userEvent.clear(priceInput);
+    await userEvent.type(priceInput, '999');
+
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(updateEventMock).toHaveBeenCalledWith(
+        'e-edit',
+        expect.objectContaining({
+          eventCode: 'JAZZ-01',
+          name: 'Midnight Jazz Deluxe',
+          price: 999,
         }),
       ),
     );

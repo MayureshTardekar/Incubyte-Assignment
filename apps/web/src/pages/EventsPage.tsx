@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarX2, RefreshCw, SearchX, Settings2, Sparkles, Ticket } from 'lucide-react';
 import { fetchEvents } from '../lib/api';
@@ -89,9 +89,20 @@ export function EventsPage() {
 
   const queryFilters = useMemo(() => toIsoBounds(debouncedFilters), [debouncedFilters]);
 
+  const hasActiveFilters = Boolean(
+    filters.q ||
+      filters.venue ||
+      filters.category ||
+      filters.from ||
+      filters.to ||
+      filters.minPrice !== undefined ||
+      filters.maxPrice !== undefined,
+  );
+
   const { data: events, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['events', queryFilters],
     queryFn: () => fetchEvents(queryFilters),
+    placeholderData: keepPreviousData,
   });
 
   const stats = useMemo(() => {
@@ -138,7 +149,7 @@ export function EventsPage() {
         <div className="relative mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
           <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
             <Sparkles className="h-3 w-3 text-acid" />
-            Now showing · Mumbai
+            Now showing · Across India
           </p>
 
           <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -156,9 +167,9 @@ export function EventsPage() {
 
             <dl className="grid grid-cols-3 gap-4 lg:gap-8">
               {[
-                { label: 'Upcoming', value: stats.count },
-                { label: 'Seats open', value: stats.seats.toLocaleString('en-IN') },
-                { label: 'Categories', value: stats.categories },
+                { label: 'Upcoming', value: isPending ? '—' : stats.count },
+                { label: 'Seats open', value: isPending ? '—' : stats.seats.toLocaleString('en-IN') },
+                { label: 'Categories', value: isPending ? '—' : stats.categories },
               ].map((stat) => (
                 <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
                   <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
@@ -197,7 +208,7 @@ export function EventsPage() {
 
         <div className="mt-6 flex items-center justify-between gap-4">
           <h2 className="font-display text-xl font-semibold text-white">
-            {filters.q ? `Results for “${filters.q}”` : 'Upcoming events'}
+            {filters.q ? `Results for “${filters.q}”` : hasActiveFilters ? 'Filtered events' : 'Upcoming events'}
           </h2>
           {isFetching && !isPending && (
             <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">
@@ -231,21 +242,23 @@ export function EventsPage() {
 
           {!isPending && !isError && events && events.length === 0 && (
             <EmptyState
-              icon={filters.q ? <SearchX className="h-6 w-6" /> : <Ticket className="h-6 w-6" />}
-              title={filters.q ? 'No events match that search' : 'No upcoming events yet'}
+              icon={hasActiveFilters ? <SearchX className="h-6 w-6" /> : <Ticket className="h-6 w-6" />}
+              title={hasActiveFilters ? 'No events match those filters' : 'No upcoming events yet'}
               description={
-                filters.q
+                hasActiveFilters
                   ? 'Try a different name, venue, category, or widen the date and price filters.'
                   : 'New shows are added all the time. Check back soon or ask an admin to create one.'
               }
               action={
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white"
-                >
-                  Clear filters
-                </button>
+                hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white"
+                  >
+                    Clear filters
+                  </button>
+                ) : undefined
               }
             />
           )}
