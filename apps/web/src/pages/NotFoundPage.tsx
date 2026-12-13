@@ -1,29 +1,41 @@
 import { Link } from 'react-router-dom';
-import { Compass } from 'lucide-react';
-import { Wordmark } from '../components/Wordmark';
+import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../auth/context';
+import { RouteMeta } from '../components/RouteMeta';
+import { Stamp } from '../components/ticket/Stamp';
+import { TicketStub } from '../components/ticket/TicketStub';
 
 export function NotFoundPage() {
+  const { status } = useAuth();
+  const homePath = status === 'authenticated' ? '/events' : '/';
+  const homeLabel = status === 'authenticated' ? 'Back to events' : 'Back to box office';
+
   return (
-    <main className="grid min-h-screen place-items-center px-5">
-      <div className="text-center">
-        <div className="mb-8 flex justify-center">
-          <Wordmark />
+    <div className="grid min-h-screen place-items-center bg-paper px-5 py-16 text-ink">
+      <RouteMeta title="Page not found · Encore" />
+      <TicketStub serial="STUB · 404" rightLabel="OFF THE BILL" className="w-full max-w-md">
+        <div className="p-7 text-center">
+          <Stamp label="Void" variant="accent" />
+          <h1
+            data-route-heading="true"
+            tabIndex={-1}
+            className="mt-5 font-display text-3xl font-semibold text-ink focus:outline-none"
+          >
+            This curtain is drawn
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            The page you requested could not be found at the Encore box office.
+          </p>
+          <div className="ticket-perforation my-6" />
+          <Link
+            to={homePath}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-base font-semibold text-surface transition hover:bg-accent-ink"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {homeLabel}
+          </Link>
         </div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-acid">404</p>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-          This one is off stage.
-        </h1>
-        <p className="mx-auto mt-3 max-w-md text-sm text-white/50">
-          The page you were looking for does not exist, or the event has been retired.
-        </p>
-        <Link
-          to="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-full bg-acid px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white"
-        >
-          <Compass className="h-4 w-4" />
-          Back to events
-        </Link>
-      </div>
-    </main>
+      </TicketStub>
+    </div>
   );
 }

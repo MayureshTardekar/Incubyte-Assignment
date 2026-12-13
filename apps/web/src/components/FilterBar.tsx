@@ -1,159 +1,237 @@
 import { useState } from 'react';
-import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { pluralize } from '../lib/format';
 import type { EventFilters } from '../lib/types';
 
 const categories = ['concert', 'music', 'conference', 'comedy', 'sports', 'theatre'];
 
-interface FilterBarProps {
+export function FilterBar({
+  filters,
+  onChange,
+  onReset,
+  resultCount,
+}: {
   filters: EventFilters;
   onChange: (patch: Partial<EventFilters>) => void;
   onReset: () => void;
-  resultCount?: number;
-}
+  resultCount: number;
+}) {
+  const [expanded, setExpanded] = useState(false);
 
-export function FilterBar({ filters, onChange, onReset, resultCount }: FilterBarProps) {
-  const advancedActive = Boolean(
-    filters.venue ||
-      filters.from ||
-      filters.to ||
-      filters.minPrice !== undefined ||
-      filters.maxPrice !== undefined,
-  );
-  const [expanded, setExpanded] = useState(advancedActive);
+  const activeAdvancedCount = [
+    filters.venue,
+    filters.from,
+    filters.to,
+    filters.minPrice,
+    filters.maxPrice,
+  ].filter((value) => value !== undefined && value !== '').length;
+
+  const hasAnyFilter = Boolean(filters.q || filters.category || activeAdvancedCount > 0);
+  const selectedCategory = filters.category ?? '';
 
   return (
-    <div className="rounded-3xl border border-white/10 bg-panel/60 p-3 backdrop-blur">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+    <section
+      aria-label="Filter events"
+      className="rounded-2xl border border-line-strong bg-surface p-3.5 sm:p-4 box-office-shadow lg:sticky lg:top-[4.5rem] lg:z-20"
+    >
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             type="search"
             value={filters.q ?? ''}
-            onChange={(event) => onChange({ q: event.target.value })}
-            placeholder="Search events, venues, or categories…"
+            onChange={(e) => onChange({ q: e.target.value })}
+            placeholder="Search by event name, artist, venue or code..."
             aria-label="Search events"
-            className="h-12 w-full rounded-2xl border border-transparent bg-ink/60 pl-11 pr-11 text-sm text-white placeholder:text-white/30 focus:border-acid/50 focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper pl-10 pr-4 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
           />
-          {filters.q && (
-            <button
-              type="button"
-              onClick={() => onChange({ q: '' })}
-              className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-white/40 hover:bg-white/10 hover:text-white"
-              aria-label="Clear search"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
-            value={filters.category ?? ''}
-            onChange={(event) => onChange({ category: event.target.value })}
             aria-label="Filter by category"
-            className="h-12 flex-1 rounded-2xl border border-white/10 bg-ink/60 px-4 text-sm text-white focus:border-acid/50 focus:outline-none lg:w-40 lg:flex-none"
+            value={selectedCategory}
+            onChange={(e) => onChange({ category: e.target.value })}
+            className="min-h-[44px] flex-1 rounded-lg border border-line-strong bg-paper px-3.5 text-base capitalize text-ink focus:border-ink focus:bg-surface focus:outline-none sm:flex-none sm:text-sm"
           >
             <option value="">All categories</option>
-            {categories.map((category) => (
-              <option key={category} value={category} className="capitalize">
-                {category.charAt(0).toUpperCase() + category.slice(1)}
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
               </option>
             ))}
           </select>
 
           <button
             type="button"
-            onClick={() => setExpanded((value) => !value)}
+            onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             className={cn(
-              'inline-flex h-12 items-center gap-2 rounded-2xl border px-4 text-sm transition',
-              expanded || advancedActive
-                ? 'border-acid/40 bg-acid/10 text-acid'
-                : 'border-white/10 bg-ink/60 text-white/65 hover:text-white',
+              'inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition',
+              expanded || activeAdvancedCount > 0
+                ? 'border-ink bg-ink text-surface'
+                : 'border-line-strong bg-paper text-ink hover:bg-surface-2',
             )}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            <span className="hidden sm:inline">Filters</span>
-            {advancedActive && <span className="h-1.5 w-1.5 rounded-full bg-acid" />}
+            <span>Filters</span>
+            {activeAdvancedCount > 0 && (
+              <span className="rounded-full bg-accent px-2 py-0.5 font-mono text-[11px] font-semibold text-surface">
+                {activeAdvancedCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
 
+      <div
+        className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3"
+        aria-label="Category quick filters"
+      >
+        <button
+          type="button"
+          aria-pressed={selectedCategory === ''}
+          onClick={() => onChange({ category: '' })}
+          className={cn(
+            'min-h-[36px] rounded-md border px-3 py-1 font-mono text-xs uppercase tracking-[0.12em] transition',
+            selectedCategory === ''
+              ? 'border-ink bg-ink text-surface'
+              : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink',
+          )}
+        >
+          All shows
+        </button>
+        {categories.map((cat) => {
+          const active = selectedCategory.toLowerCase() === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange({ category: active ? '' : cat })}
+              className={cn(
+                'min-h-[36px] rounded-md border px-3 py-1 font-mono text-xs uppercase tracking-[0.12em] transition',
+                active
+                  ? 'border-ink bg-ink text-surface'
+                  : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink',
+              )}
+            >
+              {cat}
+            </button>
+          );
+        })}
+      </div>
+
       {expanded && (
-        <div className="mt-3 grid gap-3 rounded-2xl border border-white/8 bg-ink/40 p-4 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="text-xs text-white/45">
-            Venue
+        <div className="mt-3 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <label
+              htmlFor="filter-venue"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted"
+            >
+              Venue
+            </label>
             <input
+              id="filter-venue"
               type="text"
               value={filters.venue ?? ''}
-              onChange={(event) => onChange({ venue: event.target.value })}
-              placeholder="e.g. Mumbai"
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-ink px-3 text-sm text-white placeholder:text-white/25 focus:border-acid/50 focus:outline-none"
+              onChange={(e) => onChange({ venue: e.target.value })}
+              placeholder="Mumbai, Goa..."
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
-          </label>
-          <label className="text-xs text-white/45">
-            From
+          </div>
+
+          <div>
+            <label
+              htmlFor="filter-from"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted"
+            >
+              From
+            </label>
             <input
+              id="filter-from"
               type="date"
               value={filters.from ?? ''}
-              onChange={(event) => onChange({ from: event.target.value })}
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-ink px-3 text-sm text-white focus:border-acid/50 focus:outline-none"
+              onChange={(e) => onChange({ from: e.target.value })}
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3 text-base text-ink focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
-          </label>
-          <label className="text-xs text-white/45">
-            To
+          </div>
+
+          <div>
+            <label
+              htmlFor="filter-to"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted"
+            >
+              To
+            </label>
             <input
+              id="filter-to"
               type="date"
               value={filters.to ?? ''}
-              onChange={(event) => onChange({ to: event.target.value })}
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-ink px-3 text-sm text-white focus:border-acid/50 focus:outline-none"
+              onChange={(e) => onChange({ to: e.target.value })}
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3 text-base text-ink focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
-          </label>
-          <label className="text-xs text-white/45">
-            Min price (₹)
+          </div>
+
+          <div>
+            <label
+              htmlFor="filter-min-price"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted"
+            >
+              Min price (₹)
+            </label>
             <input
+              id="filter-min-price"
               type="number"
               min={0}
               value={filters.minPrice ?? ''}
-              onChange={(event) =>
-                onChange({ minPrice: event.target.value ? Number(event.target.value) : undefined })
+              onChange={(e) =>
+                onChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })
               }
               placeholder="0"
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-ink px-3 text-sm text-white placeholder:text-white/25 focus:border-acid/50 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
-          </label>
-          <label className="text-xs text-white/45">
-            Max price (₹)
+          </div>
+
+          <div>
+            <label
+              htmlFor="filter-max-price"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted"
+            >
+              Max price (₹)
+            </label>
             <input
+              id="filter-max-price"
               type="number"
               min={0}
               value={filters.maxPrice ?? ''}
-              onChange={(event) =>
-                onChange({ maxPrice: event.target.value ? Number(event.target.value) : undefined })
+              onChange={(e) =>
+                onChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })
               }
               placeholder="Any"
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-ink px-3 text-sm text-white placeholder:text-white/25 focus:border-acid/50 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-line-strong bg-paper px-3 text-base text-ink placeholder:text-muted focus:border-ink focus:bg-surface focus:outline-none sm:text-sm"
             />
-          </label>
+          </div>
 
-          <div className="flex items-center justify-between gap-3 sm:col-span-2 lg:col-span-5">
-            <p className="text-xs text-white/35">
-              {resultCount === undefined
-                ? 'Refine the list'
-                : `${resultCount} ${resultCount === 1 ? 'event' : 'events'} match`}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 sm:col-span-2 lg:col-span-5">
+            <p className="font-mono text-xs text-muted">
+              {resultCount} {pluralize(resultCount, 'event')} match
             </p>
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs text-white/55 transition hover:border-white/25 hover:text-white"
+              className={cn(
+                'inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-[0.14em] underline-offset-4 hover:underline',
+                hasAnyFilter ? 'text-accent-ink' : 'text-muted hover:text-ink',
+              )}
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5" />
               Reset filters
             </button>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

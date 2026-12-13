@@ -1,122 +1,124 @@
-import { CalendarDays, Clock, MapPin, Ticket } from 'lucide-react';
+import { ArrowUpRight, Clock3, MapPin } from 'lucide-react';
+import {
+  dayLabel,
+  formatDateTime,
+  formatPrice,
+  isBookable,
+  monthLabel,
+  pluralize,
+  weekdayLabel,
+} from '../lib/format';
 import type { Event } from '../lib/types';
-import { fallbackBannerOnError, getEventBanner } from '../lib/banners';
-import { cn } from '../lib/cn';
-import { dayLabel, formatPrice, formatTime, isBookable, monthLabel, weekdayLabel } from '../lib/format';
 import { CategoryChip } from './CategoryChip';
+import { PosterPicture } from './ticket/PosterPicture';
 
-interface EventCardProps {
+export function EventCard({
+  event,
+  onBook,
+}: {
   event: Event;
   onBook: (event: Event) => void;
-}
-
-export function EventCard({ event, onBook }: EventCardProps) {
+}) {
   const bookable = isBookable(event);
-  const lowStock = event.seatsAvailable > 0 && event.seatsAvailable <= 10;
-  const bannerSrc = getEventBanner(event);
-
-  const label = event.hasStarted
-    ? 'Already started'
-    : event.soldOut
-      ? 'Sold out'
-      : 'Book tickets';
+  const lowInventory = bookable && event.seatsAvailable <= 12;
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel/75 transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-panel">
-      <div className="relative h-44 w-full overflow-hidden border-b border-white/8 bg-ink">
-        <img
-          src={bannerSrc}
-          alt=""
-          loading="lazy"
-          onError={fallbackBannerOnError(event.category)}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-panel via-panel/35 to-black/30"
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface box-office-shadow transition hover:-translate-y-0.5">
+      <div className="relative aspect-[4/3] overflow-hidden bg-surface-2">
+        <PosterPicture
+          event={event}
+          alt={`${event.name} banner`}
+          width={800}
+          height={600}
+          imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
         />
 
-        <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-3">
-          <div className="grid h-13 w-13 place-items-center rounded-2xl border border-white/15 bg-ink/80 backdrop-blur-md">
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-acid">
+        <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+          <div className="rounded-lg border border-line-strong bg-surface/95 px-2.5 py-1.5 text-center box-office-shadow">
+            <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent-ink">
               {monthLabel(event.startsAt)}
             </span>
-            <span className="font-display text-xl font-semibold leading-none text-white">
+            <span className="block font-display text-xl font-semibold leading-none text-ink">
               {dayLabel(event.startsAt)}
             </span>
+            <span className="mt-0.5 block font-mono text-[10px] text-muted">
+              {weekdayLabel(event.startsAt)}
+            </span>
           </div>
+
           <CategoryChip
             category={event.category}
-            className="bg-ink/75 backdrop-blur-md"
+            className="bg-surface/95 shadow-xs backdrop-blur-xs"
           />
-        </div>
-
-        <div className="absolute bottom-3 left-4 flex items-center gap-3 text-xs text-white/80">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-2.5 py-1 backdrop-blur-md">
-            <CalendarDays className="h-3.5 w-3.5 text-acid" />
-            {weekdayLabel(event.startsAt)}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-2.5 py-1 backdrop-blur-md">
-            <Clock className="h-3.5 w-3.5 text-acid" />
-            {formatTime(event.startsAt)}
-          </span>
         </div>
       </div>
 
-      <div className="relative flex flex-1 flex-col p-5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-12 h-36 w-36 rounded-full bg-acid/[0.05] blur-2xl transition group-hover:bg-acid/[0.11]"
-        />
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+          <span className="text-muted">ENC · {event.eventCode}</span>
+          <span
+            className={
+              event.seatsAvailable === 0
+                ? 'font-medium text-danger'
+                : lowInventory
+                  ? 'font-medium text-accent-ink'
+                  : 'text-muted'
+            }
+          >
+            {event.seatsAvailable > 0
+              ? `${event.seatsAvailable} ${pluralize(event.seatsAvailable, 'seat')} left`
+              : 'No seats left'}
+          </span>
+        </div>
 
-        <h3 className="relative font-display text-xl font-semibold leading-snug text-white">
+        <h3 className="mt-2.5 font-display text-xl font-semibold leading-snug text-ink">
           {event.name}
         </h3>
 
-        <p className="relative mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-white/50">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white/30" />
-          {event.venue}
-        </p>
+        <div className="mt-3 space-y-1.5 text-sm text-ink-soft">
+          <p className="flex items-center gap-2">
+            <Clock3 className="h-3.5 w-3.5 shrink-0 text-accent-ink" />
+            <span>{formatDateTime(event.startsAt)}</span>
+          </p>
+          <p className="flex items-center gap-2">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-accent-ink" />
+            <span className="truncate">{event.venue}</span>
+          </p>
+        </div>
 
-        <div className="relative mt-auto flex items-end justify-between gap-3 pt-6">
+        <div className="ticket-perforation my-4" />
+
+        <div className="mt-auto flex items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">From</p>
-            <p className="font-display text-xl font-semibold text-white">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Per ticket
+            </p>
+            <p className="font-display text-2xl font-semibold tracking-tight text-ink">
               {formatPrice(event.price)}
             </p>
           </div>
 
-          <div className="flex flex-col items-end gap-2">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em]',
-                event.soldOut
-                  ? 'text-rose-300'
-                  : lowStock
-                    ? 'text-amber-300'
-                    : 'text-white/40',
-              )}
-            >
-              <Ticket className="h-3 w-3" />
-              {event.soldOut
-                ? 'No seats left'
-                : `${event.seatsAvailable} ${event.seatsAvailable === 1 ? 'seat' : 'seats'} left`}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => onBook(event)}
-              disabled={!bookable}
-              className={cn(
-                'rounded-full px-5 py-2.5 text-sm font-semibold transition',
-                bookable
-                  ? 'bg-acid text-ink hover:bg-white'
-                  : 'cursor-not-allowed border border-white/10 bg-white/5 text-white/35',
-              )}
-            >
-              {label}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={!bookable}
+            onClick={() => onBook(event)}
+            className={
+              bookable
+                ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-base font-semibold text-surface transition hover:bg-accent-ink'
+                : 'inline-flex min-h-[44px] cursor-not-allowed items-center rounded-lg border border-line-strong bg-surface-2 px-4 py-2 text-sm font-medium text-muted'
+            }
+          >
+            {event.hasStarted ? (
+              'Already started'
+            ) : event.soldOut || event.seatsAvailable === 0 ? (
+              'Sold out'
+            ) : (
+              <>
+                Book tickets
+                <ArrowUpRight className="h-4 w-4" />
+              </>
+            )}
+          </button>
         </div>
       </div>
     </article>
