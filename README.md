@@ -3,6 +3,8 @@
 **Find your next night out.** A full-stack event ticket booking system built test-first with Node.js, TypeScript, Express 5, Prisma, PostgreSQL, React 19, and Tailwind CSS v4.
 
 > Built for the Incubyte Software Craftsperson assessment with Red–Green TDD commits, atomic seat-inventory transactions, deterministic clock testing, and full AI transparency.
+>
+> **Live Demo:** [https://incubyte-assignment-three.vercel.app](https://incubyte-assignment-three.vercel.app) *(Vercel Services + Supabase PostgreSQL)*
 
 ![Encore Dashboard](docs/screenshots/02-dashboard.png)
 
@@ -43,7 +45,7 @@
 
 ```mermaid
 flowchart LR
-  B[React 19 SPA<br/>Vite / Vercel] -->|HTTPS /api + Bearer JWT| E[Express 5 API<br/>Node / Render]
+  B[React 19 SPA<br/>Vite / Vercel] -->|HTTPS /api + Bearer JWT| E[Express 5 API<br/>Vercel Services · Optional Render]
   E --> M[Auth & Role Middleware<br/>JWT + Zod]
   M --> S[Services & Transactions<br/>Clock + Integer Paise]
   S --> P[Prisma Client]
@@ -191,6 +193,7 @@ See [`docs/test-report.md`](docs/test-report.md) and [`docs/requirements-traceab
 ## CI/CD & Deployment (Vercel + Supabase)
 
 - **Single-Project Deployment (Vercel + Supabase):**
+  - **Live URL:** [https://incubyte-assignment-three.vercel.app](https://incubyte-assignment-three.vercel.app)
   - **Database:** Managed PostgreSQL on **Supabase** (`DATABASE_URL` using the Session/Transaction Pooler, `DIRECT_URL` using the direct Postgres connection string). Custom JWT + `bcryptjs` auth remains inside Express rather than Supabase Auth so all assessed backend rules stay in our API.
   - **Web + API on Vercel:** [`vercel.json`](vercel.json) configures Vercel Services (`web` Vite SPA in `apps/web` + `api` Express service in `apps/api` via [`apps/api/src/index.ts`](apps/api/src/index.ts)) on the same domain, eliminating cross-origin CORS friction (`VITE_API_URL` defaults to `/api`).
   - **Optional Standalone API:** [`render.yaml`](render.yaml) is also included if you ever prefer hosting `@encore/api` as a long-running Node service separately.
@@ -250,7 +253,7 @@ Documented interpretation choices:
 
 - **OpenCode (`DeepSeek V4.1 Flash Free`):** Used during initial planning (`PLAN.md`), workspace scaffolding, Red–Green backend API cycles, and initial React UI + Playwright setup.
 - **Antigravity (`Gemini`):** Used to resume work after hitting OpenCode's daily message quota—performing a full codebase audit, resolving configuration drift, hardening frontend UX & tests, fixing an E2E race condition, and completing ADRs, traceability docs, test report, and README.
-- **Guardrails:** Backend behavior followed Red–Green commits where failing integration tests were verified before writing service code. Every AI-assisted commit carries a `Co-authored-by` trailer, and raw unedited session transcripts live in [`prompts/`](prompts/README.md).
+- **Guardrails:** Backend behavior followed Red–Green commits where failing integration tests were verified before writing service code. AI assistance (`OpenCode`, `Antigravity`) is attributed on the initial scaffold commit (`9f71e29`) and here in `My AI Usage` (commits are kept single-author on GitHub without external `Co-authored-by` trailers), and raw unedited session transcripts live in [`prompts/`](prompts/README.md).
 
 ### Concrete Issues Caught by Tests & Manual Review
 

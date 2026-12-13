@@ -6,7 +6,7 @@ Automated verification report covering backend integration tests, frontend React
 
 - **Runtime:** Node.js `v22.20.0`, npm workspaces (`@encore/api`, `@encore/web`)
 - **Database:** PostgreSQL 16 (`postgres:16-alpine` in Docker Compose on port `5433`, separate `encore_test` database)
-- **CI Pipeline:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `db:generate`, `lint`, `typecheck`, `db:deploy`, `test:coverage`, and `build` against a `postgres:16-alpine` service container.
+- **CI Pipeline:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `db:generate`, `lint`, `typecheck`, `db:deploy`, `test:coverage`, and `build` against a `postgres:16-alpine` service container via `workflow_dispatch`.
   *(Note: earlier `(red)` TDD commits intentionally fail tests as the documented Red step before each `(green)` implementation commit.)*
 
 ## Summary

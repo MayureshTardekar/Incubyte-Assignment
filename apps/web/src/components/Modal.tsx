@@ -47,11 +47,11 @@ export function Modal({ open, onClose, title, description, children, className }
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'relative w-full max-w-lg overflow-hidden rounded-3xl border border-white/12 bg-panel shadow-2xl shadow-black/60',
+          'relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/12 bg-panel shadow-2xl shadow-black/60',
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-6 border-b border-white/8 px-6 py-5">
+        <div className="flex shrink-0 items-start justify-between gap-6 border-b border-white/8 px-6 py-5">
           <div>
             <h2 id={titleId} className="font-display text-xl font-semibold text-white">
               {title}
@@ -67,7 +67,7 @@ export function Modal({ open, onClose, title, description, children, className }
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="overflow-y-auto px-6 py-5">{children}</div>
       </div>
     </div>
   );

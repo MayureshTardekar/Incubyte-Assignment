@@ -249,7 +249,7 @@ export function MyBookingsPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 border-t border-white/8 pt-4 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
-                    <div className="text-right">
+                    <div className="sm:text-right">
                       <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">
                         {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} ·{' '}
                         {formatPrice(booking.unitPrice)} each

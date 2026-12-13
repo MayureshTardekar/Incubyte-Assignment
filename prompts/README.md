@@ -7,7 +7,9 @@ Raw, unedited AI session exports belong in this directory per the assessment's A
 1. **Planning & initial build (OpenCode / DeepSeek V4.1 Flash Free)**
    Export command:
    ```powershell
-   opencode session export ses_d977cccc2ffeUxmZYqDgwLfgmV --sanitize | Out-File -Encoding utf8 prompts/2026-12-12-opencode-implementation.json
+   opencode session export ses_d977cccc2ffeUxmZYqDgwLfgmV --sanitize | Out-File -Encoding utf8 prompts/opencode/2026-12-12-implementation.json
    ```
-2. **Frontend hardening, testing, and documentation (Antigravity)**
-   Add the raw conversation transcript export from this session (with any local user paths or credentials sanitized) before final submission.
+2. **Frontend hardening, testing, documentation & Vercel deployment (Antigravity)**
+   Raw conversation transcript exports (with local home paths, personal details, and database/auth secrets redacted):
+   - [`prompts/antigravity/2026-12-12-handoff.jsonl`](antigravity/2026-12-12-handoff.jsonl) (initial codebase handoff, hardening, Playwright E2E, docs)
+   - [`prompts/antigravity/2026-12-13-deployment-and-audit.jsonl`](antigravity/2026-12-13-deployment-and-audit.jsonl) (Vercel Services + Supabase deployment & final live audit)
