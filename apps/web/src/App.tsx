@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 import { AuthProvider } from './auth/AuthProvider';
 import { RedirectIfAuthed, RequireAdmin, RequireAuth } from './auth/guards';
 import { EventsPage } from './pages/EventsPage';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -40,13 +41,14 @@ export function App() {
         <AuthProvider>
           <Routes>
             <Route element={<RedirectIfAuthed />}>
+              <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>
 
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
-                <Route index element={<EventsPage />} />
+                <Route path="events" element={<EventsPage />} />
                 <Route path="bookings" element={<MyBookingsPage />} />
               </Route>
             </Route>

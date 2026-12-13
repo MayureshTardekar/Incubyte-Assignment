@@ -28,9 +28,9 @@ export function AppShell() {
       <header className="sticky top-0 z-40 border-b border-white/8 bg-ink/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
           <div className="flex items-center gap-8">
-            <Wordmark />
+            <Wordmark to="/events" />
             <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-              <NavLink to="/" end className={navLinkClass}>
+              <NavLink to="/events" end className={navLinkClass}>
                 <Compass className="h-4 w-4" />
                 Discover
               </NavLink>
@@ -78,7 +78,7 @@ export function AppShell() {
         {menuOpen && (
           <div className="border-t border-white/8 bg-ink px-5 pb-5 pt-3 md:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
-              <NavLink to="/" end className={navLinkClass} onClick={() => setMenuOpen(false)}>
+              <NavLink to="/events" end className={navLinkClass} onClick={() => setMenuOpen(false)}>
                 <Compass className="h-4 w-4" />
                 Discover
               </NavLink>

@@ -4,8 +4,11 @@ test.describe.configure({ mode: 'serial' });
 
 const unique = Date.now().toString().slice(-7);
 
-test('a member can register, book seats, and cancel', async ({ page }) => {
-  await page.goto('/login');
+test('a member can register from the landing flow, book seats, and cancel', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /your seat at the best nights in town/i })).toBeVisible();
+  await page.getByRole('link', { name: /find your next night out/i }).click();
+  await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole('heading', { name: /good to see you/i })).toBeVisible();
 
   await page.getByRole('link', { name: /create an account/i }).click();
@@ -17,6 +20,7 @@ test('a member can register, book seats, and cancel', async ({ page }) => {
   await page.getByLabel('Confirm password').fill('Passw0rd!');
   await page.getByRole('button', { name: /create account/i }).click();
 
+  await expect(page).toHaveURL(/\/events/);
   await expect(page.getByRole('heading', { name: /find your next/i })).toBeVisible();
 
   await page.getByLabel('Search events').fill('Jazz');

@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/context';
 import { apiErrorMessage } from '../lib/api';
+import { safeRedirect } from '../lib/routes';
 import { AuthLayout } from '../components/AuthLayout';
 
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,6 +19,10 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const stateFrom = (location.state as { from?: string } | null)?.from;
+  const nextQuery = searchParams.get('next');
+  const destination = safeRedirect(nextQuery ?? stateFrom);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +49,7 @@ export function RegisterPage() {
     try {
       const user = await register(name.trim(), email.trim(), password);
       toast.success(`Welcome to Encore, ${user.name.split(' ')[0]}.`);
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     } catch (registerError) {
       const message = apiErrorMessage(registerError);
       setError(message);
@@ -65,7 +72,11 @@ export function RegisterPage() {
         </h2>
         <p className="mt-2 text-sm text-white/45">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-acid underline-offset-4 hover:underline">
+          <Link
+            to={nextQuery ? `/login?next=${encodeURIComponent(destination)}` : '/login'}
+            state={stateFrom ? { from: stateFrom } : undefined}
+            className="font-medium text-acid underline-offset-4 hover:underline"
+          >
             Sign in
           </Link>
         </p>

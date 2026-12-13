@@ -49,7 +49,7 @@ describe('EventsPage', () => {
 
   it('shows placeholder stats while loading and shows filter-specific empty state for non-q filters', async () => {
     fetchEventsMock.mockResolvedValue([]);
-    renderEventsPage('/?category=music');
+    renderEventsPage('/events?category=music');
 
     expect(screen.getAllByText('—')).toHaveLength(3);
 
@@ -62,5 +62,12 @@ describe('EventsPage', () => {
     await waitFor(() =>
       expect(screen.getByText('No upcoming events yet')).toBeInTheDocument(),
     );
+  });
+
+  it('ignores unknown category slugs instead of forwarding them to the API', async () => {
+    fetchEventsMock.mockResolvedValue([]);
+    renderEventsPage('/events?category=opera');
+
+    await waitFor(() => expect(fetchEventsMock).toHaveBeenCalledWith({}));
   });
 });

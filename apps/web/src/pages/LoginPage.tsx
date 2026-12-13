@@ -1,22 +1,26 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/context';
 import { apiErrorMessage } from '../lib/api';
+import { safeRedirect } from '../lib/routes';
 import { AuthLayout } from '../components/AuthLayout';
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const stateFrom = (location.state as { from?: string } | null)?.from;
+  const nextQuery = searchParams.get('next');
+  const from = safeRedirect(nextQuery ?? stateFrom);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,7 +64,11 @@ export function LoginPage() {
         </h2>
         <p className="mt-2 text-sm text-white/45">
           New here?{' '}
-          <Link to="/register" className="font-medium text-acid underline-offset-4 hover:underline">
+          <Link
+            to={nextQuery ? `/register?next=${encodeURIComponent(from)}` : '/register'}
+            state={stateFrom ? { from: stateFrom } : undefined}
+            className="font-medium text-acid underline-offset-4 hover:underline"
+          >
             Create an account
           </Link>
         </p>

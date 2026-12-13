@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarX2, RefreshCw, SearchX, Settings2, Sparkles, Ticket } from 'lucide-react';
 import { fetchEvents } from '../lib/api';
 import { HERO_BANNER } from '../lib/banners';
+import { normalizeCategorySlug } from '../lib/routes';
 import type { Event, EventFilters } from '../lib/types';
 import { useAuth } from '../auth/context';
 import { BookingDialog } from '../components/BookingDialog';
@@ -16,7 +17,7 @@ function parseFilters(params: URLSearchParams): EventFilters {
   const filters: EventFilters = {};
   const q = params.get('q');
   const venue = params.get('venue');
-  const category = params.get('category');
+  const category = normalizeCategorySlug(params.get('category'));
   const from = params.get('from');
   const to = params.get('to');
   const minPrice = params.get('minPrice');
