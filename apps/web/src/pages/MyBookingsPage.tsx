@@ -146,7 +146,7 @@ export function MyBookingsPage() {
                 aria-pressed={active}
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  'min-h-[40px] rounded-lg px-4 py-2 font-mono text-xs font-medium uppercase tracking-[0.14em] transition',
+                  'min-h-[44px] rounded-lg px-4 py-2 font-mono text-xs font-medium uppercase tracking-[0.14em] transition',
                   active
                     ? 'bg-ink text-surface'
                     : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
@@ -316,7 +316,7 @@ export function MyBookingsPage() {
                         <button
                           type="button"
                           onClick={() => downloadBookingIcs(booking)}
-                          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
                         >
                           <CalendarPlus className="h-3.5 w-3.5 text-accent-ink" />
                           Add to calendar
@@ -327,7 +327,7 @@ export function MyBookingsPage() {
                         <button
                           type="button"
                           onClick={() => window.print()}
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
                           aria-label={`Print pass for ${booking.event.name}`}
                         >
                           <Printer className="h-3.5 w-3.5" />
@@ -339,7 +339,7 @@ export function MyBookingsPage() {
                         <button
                           type="button"
                           onClick={() => handleShare(booking)}
-                          className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
                           aria-label={`Share pass for ${booking.event.name}`}
                         >
                           <Share2 className="h-3.5 w-3.5" />

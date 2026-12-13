@@ -98,7 +98,6 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     min-width: 320px;
-    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -181,6 +180,12 @@
 
 .animate-stamp {
   animation: stamp-settle 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
