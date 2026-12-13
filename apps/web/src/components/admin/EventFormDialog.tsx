@@ -165,7 +165,7 @@ export function EventFormDialog({
     >
       <form onSubmit={handleSubmit} className="space-y-4 pb-6" noValidate>
         <div className="overflow-hidden rounded-xl border border-line bg-paper p-2">
-          <div className="aspect-[16/9] overflow-hidden rounded-lg bg-surface-2">
+          <div className="aspect-[21/9] overflow-hidden rounded-lg bg-surface-2">
             <PosterPicture
               event={{ imageUrl: previewBanner, category, eventCode }}
               alt={name || 'Event banner preview'}
