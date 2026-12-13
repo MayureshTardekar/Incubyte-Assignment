@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AppShell } from './components/AppShell';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './auth/AuthProvider';
 import { RedirectIfAuthed, RequireAdmin, RequireAuth } from './auth/guards';
 import { EventsPage } from './pages/EventsPage';
@@ -18,8 +19,9 @@ const AdminEventsPage = lazy(() =>
 
 function RouteLoader() {
   return (
-    <div className="grid min-h-[40vh] place-items-center" role="status" aria-live="polite">
-      <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-acid" />
+    <div className="grid min-h-[40vh] place-items-center bg-paper" role="status" aria-live="polite">
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+      <span className="sr-only">Loading page</span>
     </div>
   );
 }
@@ -36,53 +38,55 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route element={<RedirectIfAuthed />}>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-            </Route>
-
-            <Route element={<RequireAuth />}>
-              <Route element={<AppShell />}>
-                <Route path="events" element={<EventsPage />} />
-                <Route path="bookings" element={<MyBookingsPage />} />
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route element={<RedirectIfAuthed />}>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
               </Route>
-            </Route>
 
-            <Route element={<RequireAdmin />}>
-              <Route element={<AppShell />}>
-                <Route
-                  path="admin/events"
-                  element={
-                    <Suspense fallback={<RouteLoader />}>
-                      <AdminEventsPage />
-                    </Suspense>
-                  }
-                />
+              <Route element={<RequireAuth />}>
+                <Route element={<AppShell />}>
+                  <Route path="events" element={<EventsPage />} />
+                  <Route path="bookings" element={<MyBookingsPage />} />
+                </Route>
               </Route>
-            </Route>
 
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+              <Route element={<RequireAdmin />}>
+                <Route element={<AppShell />}>
+                  <Route
+                    path="admin/events"
+                    element={
+                      <Suspense fallback={<RouteLoader />}>
+                        <AdminEventsPage />
+                      </Suspense>
+                    }
+                  />
+                </Route>
+              </Route>
 
-          <Toaster
-            theme="dark"
-            position="bottom-center"
-            closeButton
-            toastOptions={{
-              style: {
-                background: '#101017',
-                border: '1px solid rgba(255,255,255,0.12)',
-                color: '#f7f7f2',
-              },
-            }}
-          />
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+
+            <Toaster
+              theme="light"
+              position="bottom-center"
+              closeButton
+              toastOptions={{
+                style: {
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-line-strong)',
+                  color: 'var(--color-ink)',
+                },
+              }}
+            />
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

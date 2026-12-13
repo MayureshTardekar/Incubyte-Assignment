@@ -1,3 +1,5 @@
+export const DISPLAY_TIME_ZONE = 'Asia/Kolkata';
+
 const inr = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
@@ -10,12 +12,18 @@ const inrWhole = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 });
 
-export function formatPrice(value: number): string {
-  return Number.isInteger(value) ? inrWhole.format(value) : inr.format(value);
+/**
+ * Format an amount already converted to rupees by the Encore REST API.
+ */
+export function formatINR(rupees: number): string {
+  return Number.isInteger(rupees) ? inrWhole.format(rupees) : inr.format(rupees);
 }
+
+export const formatPrice = formatINR;
 
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('en-IN', {
+    timeZone: DISPLAY_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -24,11 +32,13 @@ export function formatDate(iso: string): string {
 }
 
 export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
+  const formatted = new Intl.DateTimeFormat('en-IN', {
+    timeZone: DISPLAY_TIME_ZONE,
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   }).format(new Date(iso));
+  return `${formatted} IST`;
 }
 
 export function formatDateTime(iso: string): string {
@@ -36,17 +46,26 @@ export function formatDateTime(iso: string): string {
 }
 
 export function monthLabel(iso: string): string {
-  return new Intl.DateTimeFormat('en-IN', { month: 'short' })
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: DISPLAY_TIME_ZONE,
+    month: 'short',
+  })
     .format(new Date(iso))
     .toUpperCase();
 }
 
 export function dayLabel(iso: string): string {
-  return new Intl.DateTimeFormat('en-IN', { day: '2-digit' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: DISPLAY_TIME_ZONE,
+    day: '2-digit',
+  }).format(new Date(iso));
 }
 
 export function weekdayLabel(iso: string): string {
-  return new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: DISPLAY_TIME_ZONE,
+    weekday: 'short',
+  }).format(new Date(iso));
 }
 
 export function toDateTimeLocal(iso: string): string {

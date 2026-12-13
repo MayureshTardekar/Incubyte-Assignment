@@ -5,6 +5,8 @@ import { cn } from '../lib/cn';
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+type ModalVariant = 'dialog' | 'sheet' | 'drawer';
+
 interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -12,9 +14,33 @@ interface ModalProps {
   description?: string;
   children: ReactNode;
   className?: string;
+  variant?: ModalVariant;
+  bodyClassName?: string;
 }
 
-export function Modal({ open, onClose, title, description, children, className }: ModalProps) {
+const containerVariantStyles: Record<ModalVariant, string> = {
+  dialog: 'place-items-center p-4',
+  sheet: 'items-end justify-items-center p-0 sm:items-center sm:p-4',
+  drawer: 'justify-items-end p-0',
+};
+
+const panelVariantStyles: Record<ModalVariant, string> = {
+  dialog: 'max-h-[calc(100dvh-2rem)] w-full max-w-lg rounded-2xl',
+  sheet:
+    'max-h-[92dvh] w-full max-w-2xl rounded-t-3xl rounded-b-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl',
+  drawer: 'h-[100dvh] max-h-none w-full max-w-xl rounded-none sm:rounded-l-2xl',
+};
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  className,
+  variant = 'dialog',
+  bodyClassName,
+}: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -78,10 +104,10 @@ export function Modal({ open, onClose, title, description, children, className }
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className={cn('fixed inset-0 z-50 grid', containerVariantStyles[variant])}>
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-ink/85 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-ink/55 backdrop-blur-[2px]"
         onClick={onClose}
         aria-label="Close dialog"
         tabIndex={-1}
@@ -93,27 +119,30 @@ export function Modal({ open, onClose, title, description, children, className }
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/12 bg-panel shadow-2xl shadow-black/60 focus:outline-none',
+          'relative flex flex-col overflow-hidden overscroll-contain border border-line-strong bg-surface text-ink box-office-shadow-lg focus:outline-none',
+          panelVariantStyles[variant],
           className,
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-6 border-b border-white/8 px-6 py-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6 sm:py-5">
           <div>
-            <h2 id={titleId} className="font-display text-xl font-semibold text-white">
+            <h2 id={titleId} className="font-display text-xl font-semibold text-ink">
               {title}
             </h2>
-            {description && <p className="mt-1 text-sm text-white/50">{description}</p>}
+            {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 text-white/60 transition hover:border-white/25 hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-soft transition hover:bg-surface-2 hover:text-ink"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6', bodyClassName)}>
+          {children}
+        </div>
       </div>
     </div>
   );

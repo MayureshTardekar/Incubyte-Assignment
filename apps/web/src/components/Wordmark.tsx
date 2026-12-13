@@ -1,14 +1,34 @@
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { cn } from '../lib/cn';
 
-export function Wordmark({ to = '/' }: { to?: string }) {
+export function Wordmark({
+  to = '/',
+  className,
+}: {
+  to?: string;
+  className?: string;
+}) {
   return (
-    <Link to={to} className="group inline-flex items-center gap-2.5" aria-label="Encore home">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-acid text-ink shadow-[0_0_30px_rgba(212,255,63,0.35)] transition-transform group-hover:-rotate-6">
-        <Sparkles className="h-4.5 w-4.5" strokeWidth={2.5} />
+    <Link
+      to={to}
+      className={cn('group inline-flex items-center gap-2.5', className)}
+      aria-label="Encore home"
+    >
+      <span className="relative grid h-9 w-9 place-items-center rounded-lg border border-ink bg-accent text-surface box-office-shadow transition-transform group-hover:-rotate-3">
+        <span
+          aria-hidden="true"
+          className="font-display text-lg font-bold leading-none tracking-tight"
+        >
+          E
+        </span>
       </span>
-      <span className="font-display text-lg font-semibold tracking-[0.16em] text-white">
-        ENCORE
+      <span className="flex flex-col leading-none">
+        <span className="font-display text-xl font-semibold tracking-[0.06em] text-ink">
+          ENCORE
+        </span>
+        <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
+          Box Office
+        </span>
       </span>
     </Link>
   );

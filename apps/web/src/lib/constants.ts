@@ -1,0 +1,1 @@
+export const MAX_BOOKING_TICKETS = 1000;

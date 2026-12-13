@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   dayLabel,
+  formatDateTime,
+  formatINR,
   formatPrice,
+  formatTime,
   isBookable,
   monthLabel,
   pluralize,
@@ -9,15 +12,18 @@ import {
 } from './format';
 
 describe('format helpers', () => {
-  it('formats rupees with and without decimals', () => {
-    expect(formatPrice(1499.5)).toBe('₹1,499.50');
-    expect(formatPrice(2000)).toBe('₹2,000');
+  it('formats rupees via formatINR and formatPrice alias without double-dividing', () => {
+    expect(formatINR(1499.5)).toBe('₹1,499.50');
+    expect(formatINR(2000)).toBe('₹2,000');
+    expect(formatPrice(2499)).toBe('₹2,499');
   });
 
-  it('derives the card date parts in local time', () => {
-    const iso = new Date(2027, 0, 15, 19, 30).toISOString();
+  it('pins card dates and times to Asia/Kolkata with explicit IST label', () => {
+    const iso = '2027-01-15T14:00:00.000Z'; // 19:30 IST on 15 Jan 2027
     expect(monthLabel(iso)).toBe('JAN');
     expect(dayLabel(iso)).toBe('15');
+    expect(formatTime(iso)).toMatch(/7:30\s*pm IST$/i);
+    expect(formatDateTime(iso)).toMatch(/15 Jan,?\s*2027 · 7:30\s*pm IST$/i);
   });
 
   it('round-trips an ISO timestamp into a datetime-local value', () => {
