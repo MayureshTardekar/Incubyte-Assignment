@@ -1,7 +1,5 @@
 # Encore
 
-[![CI](https://github.com/MayureshTardekar/Incubyte-Assignment/actions/workflows/ci.yml/badge.svg)](https://github.com/MayureshTardekar/Incubyte-Assignment/actions/workflows/ci.yml)
-
 **Find your next night out.** A full-stack event ticket booking system built test-first with Node.js, TypeScript, Express 5, Prisma, PostgreSQL, React 19, and Tailwind CSS v4.
 
 > Built for the Incubyte Software Craftsperson assessment with Red–Green TDD commits, atomic seat-inventory transactions, deterministic clock testing, and full AI transparency.
@@ -190,14 +188,13 @@ See [`docs/test-report.md`](docs/test-report.md) and [`docs/requirements-traceab
 
 ---
 
-## CI/CD & Deployment
+## CI/CD & Deployment (Vercel + Supabase)
 
-- **GitHub Actions (`.github/workflows/ci.yml`):** Starts a `postgres:16-alpine` service container and runs `db:generate`, `lint`, `typecheck`, `db:deploy`, `test:coverage`, and `build` on pushes and PRs to `main`.
-- **Production Blueprints:**
-  - [`render.yaml`](render.yaml) deploys `@encore/api` as a Node web service (`prisma migrate deploy`, idempotent `db:seed`, `/api/health` check).
-  - [`vercel.json`](vercel.json) builds `@encore/web` from the workspace root and configures SPA client-route rewrites.
-  - Managed PostgreSQL fits **Supabase** (`DATABASE_URL` pooler + `DIRECT_URL` migrations); custom JWT auth remains in Express rather than Supabase Auth so all assessed backend rules stay in our API.
-  - *Free-tier caveat:* Render free instances sleep after inactivity (~30–60s cold start), and `CORS_ORIGIN` must match the deployed Vercel domain.
+- **Single-Project Deployment (Vercel + Supabase):**
+  - **Database:** Managed PostgreSQL on **Supabase** (`DATABASE_URL` using the Session/Transaction Pooler, `DIRECT_URL` using the direct Postgres connection string). Custom JWT + `bcryptjs` auth remains inside Express rather than Supabase Auth so all assessed backend rules stay in our API.
+  - **Web + API on Vercel:** [`vercel.json`](vercel.json) builds both workspaces (`apps/web/dist` static SPA + `apps/api/dist` exported via [`api/index.js`](api/index.js) serverless handler) on the same domain, eliminating cross-origin CORS friction (`VITE_API_URL` defaults to `/api`).
+  - **Optional Standalone API:** [`render.yaml`](render.yaml) is also included if you ever prefer hosting `@encore/api` as a long-running Node service separately.
+- **GitHub Actions Workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** Configured with `postgres:16-alpine` to run `db:generate`, `lint`, `typecheck`, `db:deploy`, `test:coverage`, and `build` via manual `workflow_dispatch` (kept manual so pushes do not fail on accounts with GitHub Actions disabled).
 
 ---
 

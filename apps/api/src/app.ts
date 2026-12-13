@@ -13,9 +13,16 @@ export interface AppOptions {
   clock?: Clock;
 }
 
-const allowedOrigins = env.CORS_ORIGIN.split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set([
+    ...env.CORS_ORIGIN.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    ...[process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+      .filter((host): host is string => Boolean(host))
+      .map((host) => `https://${host}`),
+  ]),
+);
 
 const authRateLimit = rateLimit({
   windowMs: 60_000,
