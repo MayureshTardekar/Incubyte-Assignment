@@ -9,7 +9,8 @@ Raw, unedited AI session exports belong in this directory per the assessment's A
    ```powershell
    opencode session export ses_d977cccc2ffeUxmZYqDgwLfgmV --sanitize | Out-File -Encoding utf8 prompts/opencode/2026-12-12-implementation.json
    ```
-2. **Frontend hardening, testing, documentation & Vercel deployment (Antigravity)**
+2. **Frontend hardening, Vercel deployment, Box Office Editorial UI redesign & WCAG/E2E audits (Google Antigravity)**
    Raw conversation transcript exports (with local home paths, personal details, and database/auth secrets redacted):
    - [`prompts/antigravity/2026-12-12-handoff.jsonl`](antigravity/2026-12-12-handoff.jsonl) (initial codebase handoff, hardening, Playwright E2E, docs)
-   - [`prompts/antigravity/2026-12-13-deployment-and-audit.jsonl`](antigravity/2026-12-13-deployment-and-audit.jsonl) (Vercel Services + Supabase deployment & final live audit)
+   - [`prompts/antigravity/2026-12-13-deployment-and-audit.jsonl`](antigravity/2026-12-13-deployment-and-audit.jsonl) (Vercel Services + Supabase deployment & live audit)
+   - [`prompts/antigravity/2026-12-13-ui-box-office-redesign.jsonl`](antigravity/2026-12-13-ui-box-office-redesign.jsonl) (Box Office Editorial UI implementation, contrast/performance engineering & Axe/Playwright verification)
