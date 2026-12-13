@@ -192,7 +192,7 @@ See [`docs/test-report.md`](docs/test-report.md) and [`docs/requirements-traceab
 
 - **Single-Project Deployment (Vercel + Supabase):**
   - **Database:** Managed PostgreSQL on **Supabase** (`DATABASE_URL` using the Session/Transaction Pooler, `DIRECT_URL` using the direct Postgres connection string). Custom JWT + `bcryptjs` auth remains inside Express rather than Supabase Auth so all assessed backend rules stay in our API.
-  - **Web + API on Vercel:** [`vercel.json`](vercel.json) builds both workspaces (`apps/web/dist` static SPA + `apps/api/dist` exported via [`api/index.js`](api/index.js) serverless handler) on the same domain, eliminating cross-origin CORS friction (`VITE_API_URL` defaults to `/api`).
+  - **Web + API on Vercel:** [`vercel.json`](vercel.json) configures Vercel Services (`web` Vite SPA in `apps/web` + `api` Express service in `apps/api` via [`apps/api/src/index.ts`](apps/api/src/index.ts)) on the same domain, eliminating cross-origin CORS friction (`VITE_API_URL` defaults to `/api`).
   - **Optional Standalone API:** [`render.yaml`](render.yaml) is also included if you ever prefer hosting `@encore/api` as a long-running Node service separately.
 - **GitHub Actions Workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** Configured with `postgres:16-alpine` to run `db:generate`, `lint`, `typecheck`, `db:deploy`, `test:coverage`, and `build` via manual `workflow_dispatch` (kept manual so pushes do not fail on accounts with GitHub Actions disabled).
 
