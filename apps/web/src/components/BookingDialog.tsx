@@ -1,195 +1,271 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Minus, Plus, Ticket } from 'lucide-react';
+import { Loader2, Minus, Plus, TicketCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage, bookEvent } from '../lib/api';
-import { fallbackBannerOnError, getEventBanner } from '../lib/banners';
+import { MAX_BOOKING_TICKETS } from '../lib/constants';
 import { formatDateTime, formatPrice, pluralize } from '../lib/format';
 import type { Event } from '../lib/types';
-import { CategoryChip } from './CategoryChip';
+import { cn } from '../lib/cn';
 import { Modal } from './Modal';
+import { Barcode } from './ticket/Barcode';
+import { PosterPicture } from './ticket/PosterPicture';
+import { Stamp } from './ticket/Stamp';
 
-interface BookingDialogProps {
+const QUICK_QUANTITIES = [1, 2, 4];
+
+export function BookingDialog({
+  event,
+  onClose,
+}: {
   event: Event | null;
   onClose: () => void;
-}
-
-export function BookingDialog({ event, onClose }: BookingDialogProps) {
-  const [rawTickets, setRawTickets] = useState('1');
+}) {
   const queryClient = useQueryClient();
-  const open = event !== null;
+  const [rawCount, setRawCount] = useState('1');
+  const [serverError, setServerError] = useState<string | null>(null);
+  const inputId = useId();
+  const errorAlertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) setRawTickets('1');
-  }, [open, event?.id]);
+    setRawCount('1');
+    setServerError(null);
+  }, [event?.id]);
+
+  useEffect(() => {
+    if (serverError) {
+      errorAlertRef.current?.focus();
+    }
+  }, [serverError]);
 
   const mutation = useMutation({
-    mutationFn: async (ticketCount: number) => {
-      if (!event) throw new Error('No event selected.');
-      return bookEvent(event.id, ticketCount);
-    },
-    onSuccess: async (booking) => {
+    mutationFn: ({ eventId, tickets }: { eventId: string; tickets: number }) =>
+      bookEvent(eventId, tickets),
+    onSuccess: (booking) => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['bookings', 'me'] });
       toast.success(
         `${booking.tickets} ${pluralize(booking.tickets, 'ticket')} booked for ${booking.event.name}.`,
       );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['events'] }),
-        queryClient.invalidateQueries({ queryKey: ['bookings'] }),
-      ]);
       onClose();
     },
-    onError: (error) => toast.error(apiErrorMessage(error)),
+    onError: (err) => {
+      const message = apiErrorMessage(err);
+      setServerError(message);
+      toast.error(message);
+    },
   });
 
   if (!event) return null;
 
-  const max = event.seatsAvailable;
-  const trimmed = rawTickets.trim();
-  const parsedTickets = trimmed === '' ? Number.NaN : Number(trimmed);
-  const isWholePositive = Number.isInteger(parsedTickets) && parsedTickets >= 1;
+  const activeEvent = event;
+  const maxAllowed = Math.max(0, Math.min(activeEvent.seatsAvailable, MAX_BOOKING_TICKETS));
+  const parsed = Number(rawCount);
+  const validInteger = rawCount.trim() !== '' && Number.isInteger(parsed);
 
-  const validationError = !isWholePositive
-    ? 'Enter a whole number of at least 1 ticket.'
-    : parsedTickets > max
-      ? `Only ${max} ${pluralize(max, 'seat')} ${max === 1 ? 'is' : 'are'} available for this event.`
-      : null;
+  let validationError: string | null = null;
+  if (!validInteger || parsed < 1) {
+    validationError = 'Enter a whole number of at least 1 ticket.';
+  } else if (parsed > activeEvent.seatsAvailable) {
+    validationError = `Only ${activeEvent.seatsAvailable} ${pluralize(activeEvent.seatsAvailable, 'seat')} are available for this event.`;
+  } else if (parsed > MAX_BOOKING_TICKETS) {
+    validationError = `You can book at most ${MAX_BOOKING_TICKETS} tickets in one order.`;
+  }
 
-  const total = validationError === null ? event.price * parsedTickets : null;
+  const safeCount = validInteger && parsed >= 1 ? Math.min(parsed, maxAllowed || 1) : 1;
+  const total = activeEvent.price * (validInteger && parsed >= 1 ? parsed : 0);
 
-  function stepTickets(delta: number) {
-    const base = isWholePositive ? parsedTickets : 1;
-    const next = Math.min(Math.max(base + delta, 1), Math.max(max, 1));
-    setRawTickets(String(next));
+  function stepBy(delta: number) {
+    setServerError(null);
+    const next = Math.min(Math.max(1, safeCount + delta), Math.max(1, maxAllowed));
+    setRawCount(String(next));
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (validationError) return;
+    setServerError(null);
+    mutation.mutate({ eventId: activeEvent.id, tickets: parsed });
   }
 
   return (
     <Modal
-      open={open}
+      open={Boolean(event)}
       onClose={onClose}
-      title="Reserve your seats"
-      description={`${event.name} · ${event.venue}`}
+      variant="sheet"
+      title={activeEvent.name}
+      description={`${activeEvent.venue} · ${formatDateTime(activeEvent.startsAt)}`}
+      className="sm:max-w-2xl"
+      bodyClassName="p-0 sm:p-0"
     >
-      <form
-        noValidate
-        onSubmit={(formEvent) => {
-          formEvent.preventDefault();
-          if (validationError === null) {
-            mutation.mutate(parsedTickets);
-          }
-        }}
-        className="space-y-5"
-      >
-        <div className="relative h-28 overflow-hidden rounded-2xl border border-white/10 bg-ink">
-          <img
-            src={getEventBanner(event)}
-            alt=""
-            onError={fallbackBannerOnError(event.category)}
-            className="h-full w-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-black/20"
-          />
-          <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-            <CategoryChip category={event.category} className="bg-ink/80 backdrop-blur-md" />
-            <span className="rounded-full bg-ink/75 px-2.5 py-1 font-mono text-[10px] text-white/80 backdrop-blur-md">
-              {formatDateTime(event.startsAt)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+      <div className="grid sm:grid-cols-12">
+        <aside className="flex flex-col justify-between border-b border-line bg-surface-2/65 p-5 sm:col-span-5 sm:border-b-0 sm:border-r">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">Price</p>
-            <p className="font-display text-lg font-semibold text-white">
-              {formatPrice(event.price)}{' '}
-              <span className="text-sm font-normal text-white/40">per ticket</span>
-            </p>
-          </div>
-          <span className="rounded-full border border-acid/25 bg-acid/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-acid">
-            {max} left
-          </span>
-        </div>
+            <div className="aspect-[4/3] overflow-hidden rounded-xl border border-line-strong bg-surface-2">
+              <PosterPicture event={activeEvent} alt={activeEvent.name} width={800} height={600} />
+            </div>
 
-        <div>
-          <label
-            htmlFor="ticket-count"
-            className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] text-white/45"
-          >
-            Tickets
-          </label>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => stepTickets(-1)}
-              disabled={isWholePositive && parsedTickets <= 1}
-              className="grid h-11 w-11 place-items-center rounded-full border border-white/12 text-white transition hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-30"
-              aria-label="Remove one ticket"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-            <input
-              id="ticket-count"
-              type="number"
-              min={1}
-              max={max}
-              step={1}
-              value={rawTickets}
-              onChange={(changeEvent) => setRawTickets(changeEvent.target.value)}
-              aria-invalid={validationError !== null}
-              className="h-11 w-20 rounded-xl border border-white/12 bg-ink text-center font-display text-lg font-semibold text-white outline-none focus:border-acid"
-            />
-            <button
-              type="button"
-              onClick={() => stepTickets(1)}
-              disabled={isWholePositive && parsedTickets >= max}
-              className="grid h-11 w-11 place-items-center rounded-full border border-white/12 text-white transition hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-30"
-              aria-label="Add one ticket"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-white/40">
-              <Ticket className="h-3.5 w-3.5" />
-              Max {max}
-            </span>
-          </div>
-          {validationError && (
-            <p role="alert" className="mt-2 text-xs text-rose-300">
-              {validationError}
-            </p>
-          )}
-        </div>
+            <div className="mt-4 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+              <span>ENC · {activeEvent.eventCode}</span>
+              <span className="font-medium text-ink">{activeEvent.seatsAvailable} left</span>
+            </div>
 
-        <div className="flex items-center justify-between border-t border-white/8 pt-5">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">
-              Total
-            </p>
-            <p className="font-display text-2xl font-semibold text-acid">
-              {total !== null ? formatPrice(total) : '—'}
-            </p>
+            <div className="mt-2 flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs">
+              <span className="text-muted">Per ticket</span>
+              <span className="font-semibold text-ink">{formatPrice(activeEvent.price)}</span>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-white/12 px-5 py-2.5 text-sm text-white/65 transition hover:border-white/25 hover:text-white"
-            >
-              Cancel
-            </button>
+
+          <div className="mt-4 hidden border-t border-dashed border-line-strong pt-4 sm:block">
+            <div className="flex items-center justify-between gap-2">
+              <Stamp label="Reserve pass" variant="ink" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                MAX {maxAllowed}
+              </span>
+            </div>
+            <Barcode seed={`${activeEvent.id}-${activeEvent.eventCode}`} className="mt-3 h-6 w-full" />
+          </div>
+        </aside>
+
+        <form onSubmit={handleSubmit} className="flex flex-col justify-between p-5 pb-0 sm:col-span-7 sm:p-6 sm:pb-0">
+          <div className="space-y-4">
+            {serverError && (
+              <div
+                ref={errorAlertRef}
+                role="alert"
+                tabIndex={-1}
+                className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-medium text-danger focus:outline-none"
+              >
+                {serverError}
+              </div>
+            )}
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor={inputId}
+                  className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink-soft"
+                >
+                  Tickets
+                </label>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                  MAX {maxAllowed}
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => stepBy(-1)}
+                  disabled={safeCount <= 1 || mutation.isPending}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line-strong bg-paper text-ink transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="Remove one ticket"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+
+                <input
+                  id={inputId}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={maxAllowed}
+                  step={1}
+                  value={rawCount}
+                  onChange={(e) => {
+                    setServerError(null);
+                    setRawCount(e.target.value);
+                  }}
+                  className="h-11 w-full rounded-lg border border-line-strong bg-paper px-4 text-center font-mono text-base font-medium text-ink focus:border-ink focus:bg-surface focus:outline-none sm:text-lg"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => stepBy(1)}
+                  disabled={safeCount >= maxAllowed || mutation.isPending}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line-strong bg-paper text-ink transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="Add one ticket"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {QUICK_QUANTITIES.map((qty) => {
+                  const selected = validInteger && parsed === qty;
+                  const disabled = qty > maxAllowed || mutation.isPending;
+                  return (
+                    <button
+                      key={qty}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        setServerError(null);
+                        setRawCount(String(qty));
+                      }}
+                      aria-label={`Select ${qty} ${pluralize(qty, 'ticket')}`}
+                      className={cn(
+                        'min-h-[36px] rounded-md border px-3 py-1 font-mono text-xs transition disabled:cursor-not-allowed disabled:opacity-40',
+                        selected
+                          ? 'border-ink bg-ink text-surface'
+                          : 'border-line-strong bg-paper text-ink-soft hover:bg-surface-2 hover:text-ink',
+                      )}
+                    >
+                      ×{qty}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {validationError && (
+                <p role="alert" className="mt-2 text-sm font-medium text-danger">
+                  {validationError}
+                </p>
+              )}
+            </div>
+
+            <div className="ticket-perforation" />
+
+            <div className="rounded-xl border border-line bg-paper px-4 py-3.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    Total payable (INR)
+                  </span>
+                  <span className="text-xs text-muted">
+                    {validInteger && parsed > 0
+                      ? `${parsed} ${pluralize(parsed, 'pass')} locked at booking`
+                      : 'Enter a valid quantity'}
+                  </span>
+                </div>
+                <span className="font-display text-2xl font-semibold text-ink">
+                  {formatPrice(total)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="sticky bottom-0 z-10 -mx-5 mt-5 border-t border-line bg-surface px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
             <button
               type="submit"
-              disabled={validationError !== null || mutation.isPending}
-              className="rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={Boolean(validationError) || mutation.isPending}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-base font-semibold text-surface transition hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {mutation.isPending ? 'Booking…' : 'Confirm booking'}
+              {mutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Reserving seats...
+                </>
+              ) : (
+                <>
+                  <TicketCheck className="h-4 w-4" />
+                  Confirm booking
+                </>
+              )}
             </button>
           </div>
-        </div>
-        <p className="text-center text-[11px] leading-relaxed text-white/35">
-          Your booking captures today&apos;s price. You can cancel any time before the event starts.
-        </p>
-      </form>
+        </form>
+      </div>
     </Modal>
   );
 }

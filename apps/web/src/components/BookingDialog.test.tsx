@@ -91,13 +91,31 @@ describe('BookingDialog', () => {
     const submit = screen.getByRole('button', { name: /confirm booking/i });
 
     await userEvent.clear(input);
-    expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number of at least 1 ticket.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a whole number of at least 1 ticket.',
+    );
     expect(submit).toBeDisabled();
 
     await userEvent.type(input, '5');
-    expect(screen.getByRole('alert')).toHaveTextContent('Only 3 seats are available for this event.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Only 3 seats are available for this event.',
+    );
     expect(submit).toBeDisabled();
     expect(bookEventMock).not.toHaveBeenCalled();
+  });
+
+  it('caps large venues at MAX_BOOKING_TICKETS (1000) cleanly', async () => {
+    renderDialog({ ...sampleEvent, seatsAvailable: 1500 });
+    expect(screen.getAllByText('MAX 1000').length).toBeGreaterThanOrEqual(1);
+
+    const input = screen.getByLabelText('Tickets');
+    await userEvent.clear(input);
+    await userEvent.type(input, '1001');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'You can book at most 1000 tickets in one order.',
+    );
+    expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled();
   });
 
   it('submits the booking, notifies the user, and closes the dialog', async () => {
@@ -129,6 +147,9 @@ describe('BookingDialog', () => {
 
     await waitFor(() =>
       expect(toastErrorMock).toHaveBeenCalledWith('Only 1 seat is available for this event.'),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Only 1 seat is available for this event.',
     );
     expect(onClose).not.toHaveBeenCalled();
   });

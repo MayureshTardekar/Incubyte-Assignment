@@ -153,4 +153,19 @@ describe('MyBookingsPage', () => {
       'Booking cancelled. Your seats are back on sale.',
     );
   });
+
+  it('exports an RFC-5545 calendar file when clicking Add to calendar', async () => {
+    const createObjectURL = vi.fn(() => 'blob:mock-ics');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true });
+
+    renderPage();
+
+    const upcomingCard = (await screen.findByText('Midnight Jazz Quartet')).closest('article')!;
+    await userEvent.click(within(upcomingCard).getByRole('button', { name: /add to calendar/i }));
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-ics');
+  });
 });

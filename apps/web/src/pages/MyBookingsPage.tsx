@@ -1,23 +1,35 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  CalendarPlus,
+  CalendarX2,
+  Clock3,
+  MapPin,
+  Printer,
+  Share2,
+  Ticket,
+  XCircle,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CalendarCheck, CalendarX2, MapPin, RefreshCw, Ticket, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CategoryChip } from '../components/CategoryChip';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EmptyState } from '../components/EmptyState';
+import { RouteMeta } from '../components/RouteMeta';
+import { Barcode } from '../components/ticket/Barcode';
+import { PosterPicture } from '../components/ticket/PosterPicture';
+import { Stamp } from '../components/ticket/Stamp';
 import { apiErrorMessage, cancelBooking, fetchMyBookings } from '../lib/api';
-import { fallbackBannerOnError, getEventBanner } from '../lib/banners';
+import { downloadBookingIcs } from '../lib/calendar';
 import { cn } from '../lib/cn';
 import {
   dayLabel,
   formatDateTime,
   formatPrice,
-  formatTime,
   monthLabel,
-  weekdayLabel,
+  pluralize,
 } from '../lib/format';
 import type { Booking } from '../lib/types';
-import { CategoryChip } from '../components/CategoryChip';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { EmptyState } from '../components/EmptyState';
 
 type Tab = 'all' | 'confirmed' | 'cancelled';
 
@@ -26,275 +38,343 @@ export function MyBookingsPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [toCancel, setToCancel] = useState<Booking | null>(null);
 
-  const { data: bookings, isPending, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['bookings'],
+  const { data: bookings = [], isPending, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ['bookings', 'me'],
     queryFn: fetchMyBookings,
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (id: string) => cancelBooking(id),
-    onSuccess: async () => {
+    mutationFn: (bookingId: string) => cancelBooking(bookingId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bookings', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['events'] });
       toast.success('Booking cancelled. Your seats are back on sale.');
       setToCancel(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['bookings'] }),
-        queryClient.invalidateQueries({ queryKey: ['events'] }),
-      ]);
     },
-    onError: (cancelError) => toast.error(apiErrorMessage(cancelError)),
+    onError: (err) => {
+      toast.error(apiErrorMessage(err));
+    },
   });
 
-  const stats = useMemo(() => {
-    const list = bookings ?? [];
-    const confirmed = list.filter((booking) => booking.status === 'confirmed');
-    const tickets = confirmed.reduce((total, booking) => total + booking.tickets, 0);
-    const spend = confirmed.reduce((total, booking) => total + booking.totalPrice, 0);
-    const upcoming = confirmed.filter(
-      (booking) => booking.event.seatsAvailable >= 0 && new Date(booking.event.startsAt) > new Date(),
-    ).length;
-    return { confirmed: confirmed.length, tickets, spend, upcoming };
-  }, [bookings]);
+  const filtered = bookings.filter((booking) => (tab === 'all' ? true : booking.status === tab));
+  const confirmedCount = bookings.filter((b) => b.status === 'confirmed').length;
+  const cancelledCount = bookings.filter((b) => b.status === 'cancelled').length;
+  const upcomingCount = bookings.filter(
+    (b) => b.status === 'confirmed' && new Date(b.event.startsAt) > new Date(),
+  ).length;
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  const visible = useMemo(() => {
-    if (!bookings) return [];
-    if (tab === 'all') return bookings;
-    return bookings.filter((booking) => booking.status === tab);
-  }, [bookings, tab]);
+  async function handleShare(booking: Booking) {
+    try {
+      await navigator.share({
+        title: `${booking.event.name} — Encore Pass`,
+        text: `${booking.tickets} ${pluralize(booking.tickets, 'pass')} for ${booking.event.name} at ${booking.event.venue} (${formatDateTime(booking.event.startsAt)})`,
+      });
+    } catch {
+      // User dismissed native share sheet cleanly.
+    }
+  }
 
   return (
-    <>
-      <section className="border-b border-white/8 bg-gradient-to-b from-white/[0.03] to-transparent">
-        <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
-          <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-acid">Your tickets</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
+      <RouteMeta title="My bookings · Encore" />
+
+      <div
+        data-print-hide="true"
+        className="flex flex-col justify-between gap-6 rounded-2xl border border-line-strong bg-surface p-6 sm:flex-row sm:items-end sm:p-8 box-office-shadow"
+      >
+        <div>
+          <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-accent-ink">
+            Boarding passes &amp; receipts
+          </p>
+          <h1
+            data-route-heading="true"
+            tabIndex={-1}
+            className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink focus:outline-none sm:text-4xl"
+          >
             My bookings
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/50">
-            Every seat you have reserved, in one place. Cancel before the start time and the seats
-            go straight back on sale.
+          <p className="mt-2 max-w-xl text-sm text-muted sm:text-base">
+            Every booking keeps its unit and total rupee snapshot, barcode reference, calendar
+            export, and pre-start cancellation status.
           </p>
-
-          <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: 'Upcoming', value: isPending ? '—' : stats.upcoming.toString() },
-              { label: 'Confirmed', value: isPending ? '—' : stats.confirmed.toString() },
-              { label: 'Tickets', value: isPending ? '—' : stats.tickets.toString() },
-              { label: 'Total spent', value: isPending ? '—' : formatPrice(stats.spend) },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
-                <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
-                  {stat.label}
-                </dt>
-                <dd className="mt-1 font-display text-xl font-semibold text-white">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
-      </section>
 
-      <section className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="group"
-            aria-label="Filter bookings by status"
-            className="inline-flex rounded-full border border-white/10 bg-panel/60 p-1"
-          >
-            {(['all', 'confirmed', 'cancelled'] as const).map((value) => (
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="rounded-xl border border-line bg-paper px-3 py-3 sm:px-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Upcoming</p>
+            <p className="mt-1 font-display text-2xl font-semibold text-accent-ink">
+              {isPending ? '—' : upcomingCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-paper px-3 py-3 sm:px-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Confirmed</p>
+            <p className="mt-1 font-display text-2xl font-semibold text-ink">
+              {isPending ? '—' : confirmedCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-paper px-3 py-3 sm:px-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Cancelled</p>
+            <p className="mt-1 font-display text-2xl font-semibold text-muted">
+              {isPending ? '—' : cancelledCount}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        data-print-hide="true"
+        className="mt-6 flex flex-wrap items-center justify-between gap-4"
+      >
+        <div
+          role="group"
+          aria-label="Filter bookings by status"
+          className="inline-flex rounded-xl border border-line-strong bg-surface p-1 box-office-shadow"
+        >
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'confirmed', label: 'Confirmed' },
+              { id: 'cancelled', label: 'Cancelled' },
+            ] as const
+          ).map((item) => {
+            const active = tab === item.id;
+            return (
               <button
-                key={value}
+                key={item.id}
                 type="button"
-                aria-pressed={tab === value}
-                onClick={() => setTab(value)}
+                aria-pressed={active}
+                onClick={() => setTab(item.id)}
                 className={cn(
-                  'min-h-[40px] rounded-full px-4 py-2 text-xs font-medium capitalize transition',
-                  tab === value ? 'bg-white text-ink' : 'text-white/50 hover:text-white',
+                  'min-h-[40px] rounded-lg px-4 py-2 font-mono text-xs font-medium uppercase tracking-[0.14em] transition',
+                  active
+                    ? 'bg-ink text-surface'
+                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                 )}
               >
-                {value}
+                {item.label}
               </button>
-            ))}
-          </div>
-
-          {isFetching && !isPending && (
-            <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">
-              <RefreshCw className="h-3 w-3 animate-spin" />
-              Updating
-            </span>
-          )}
+            );
+          })}
         </div>
 
-        <div className="mt-5 space-y-4">
-          {isPending && (
-            <div className="space-y-4" aria-hidden="true">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-36 animate-pulse rounded-3xl border border-white/8 bg-panel/60"
-                />
-              ))}
-            </div>
-          )}
+        <Link
+          to="/events"
+          className="inline-flex min-h-[44px] items-center rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-2"
+        >
+          Browse events &rarr;
+        </Link>
+      </div>
 
-          {isError && (
-            <div className="rounded-3xl border border-rose-400/20 bg-rose-400/[0.06] px-6 py-12 text-center">
-              <CalendarX2 className="mx-auto h-8 w-8 text-rose-300" />
-              <h2 className="mt-4 font-display text-xl font-semibold text-white">
-                We could not load your bookings
-              </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm text-white/50">
-                {(error as Error)?.message ?? 'Please try again.'}
-              </p>
+      <div className="mt-6">
+        {isPending && (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-44 animate-pulse rounded-2xl border border-line bg-surface box-office-shadow"
+              />
+            ))}
+          </div>
+        )}
+
+        {isError && (
+          <EmptyState
+            icon={<CalendarX2 className="h-6 w-6" />}
+            title="Could not load your bookings"
+            description={apiErrorMessage(error)}
+            action={
               <button
                 type="button"
-                onClick={() => void refetch()}
-                className="mt-5 rounded-full bg-white/10 px-5 py-2.5 text-sm text-white transition hover:bg-white/15"
+                onClick={() => refetch()}
+                className="min-h-[44px] rounded-lg bg-accent px-5 py-2 text-base font-semibold text-surface transition hover:bg-accent-ink"
               >
-                Try again
+                {isFetching ? 'Retrying...' : 'Try again'}
               </button>
-            </div>
-          )}
+            }
+          />
+        )}
 
-          {!isPending && !isError && visible.length === 0 && (
-            <EmptyState
-              icon={<Ticket className="h-6 w-6" />}
-              title={tab === 'all' ? 'No bookings yet' : `No ${tab} bookings`}
-              description={
-                tab === 'all'
-                  ? 'Find something worth leaving the house for and your tickets will show up here.'
-                  : 'Try a different tab to see the rest of your bookings.'
-              }
-              action={
-                <Link
-                  to="/"
-                  className="inline-flex rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white"
-                >
-                  Discover events
-                </Link>
-              }
-            />
-          )}
+        {!isPending && !isError && filtered.length === 0 && (
+          <EmptyState
+            icon={<Ticket className="h-6 w-6" />}
+            title={tab === 'all' ? 'No tickets booked yet' : `No ${tab} bookings`}
+            description={
+              tab === 'all'
+                ? 'Explore upcoming concerts, comedy nights, matches, and summits to claim your first seat.'
+                : `You have no ${tab} bookings at the moment.`
+            }
+            action={
+              <Link
+                to="/events"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-accent px-5 py-2.5 text-base font-semibold text-surface transition hover:bg-accent-ink"
+              >
+                Explore upcoming events
+              </Link>
+            }
+          />
+        )}
 
-          {!isPending &&
-            !isError &&
-            visible.map((booking) => {
-              const cancelled = booking.status === 'cancelled';
-              const started = new Date(booking.event.startsAt) <= new Date();
-              const canCancel = !cancelled && !started;
+        {!isPending && !isError && filtered.length > 0 && (
+          <div className="space-y-5">
+            {filtered.map((booking) => {
+              const hasStarted = new Date(booking.event.startsAt) <= new Date();
+              const isCancelled = booking.status === 'cancelled';
+              const canCancel = booking.status === 'confirmed' && !hasStarted;
 
               return (
                 <article
                   key={booking.id}
+                  data-print-pass="true"
                   className={cn(
-                    'grid gap-5 rounded-3xl border p-5 sm:grid-cols-[auto_8.5rem_1fr_auto] sm:items-center',
-                    cancelled
-                      ? 'border-white/5 bg-white/[0.015] opacity-70'
-                      : 'border-white/10 bg-panel/70',
+                    'flex flex-col overflow-hidden rounded-2xl border transition md:flex-row',
+                    isCancelled
+                      ? 'border-line bg-surface-2/80 opacity-85 grayscale-[0.45]'
+                      : 'border-line-strong bg-surface box-office-shadow',
                   )}
                 >
-                  <div className="flex items-center gap-3 sm:flex-col sm:gap-1 sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/5 sm:px-4 sm:py-3">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-acid">
-                      {monthLabel(booking.event.startsAt)}
-                    </span>
-                    <span className="font-display text-2xl font-semibold leading-none text-white">
-                      {dayLabel(booking.event.startsAt)}
-                    </span>
-                    <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">
-                      {weekdayLabel(booking.event.startsAt)}
-                    </span>
+                  <div className="relative h-40 w-full shrink-0 overflow-hidden bg-surface-2 md:h-auto md:w-52">
+                    <PosterPicture
+                      event={booking.event}
+                      alt={booking.event.name}
+                      width={400}
+                      height={300}
+                    />
+                    <div className="absolute left-3 top-3 rounded-lg border border-line-strong bg-surface/95 px-2.5 py-1.5 text-center box-office-shadow">
+                      <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-accent-ink">
+                        {monthLabel(booking.event.startsAt)}
+                      </span>
+                      <span className="block font-display text-lg font-semibold leading-none text-ink">
+                        {dayLabel(booking.event.startsAt)}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="relative h-32 w-full overflow-hidden rounded-2xl border border-white/10 bg-ink sm:h-24 sm:w-34">
-                    <img
-                      src={getEventBanner(booking.event)}
-                      alt=""
-                      loading="lazy"
-                      onError={fallbackBannerOnError(booking.event.category)}
-                      className="h-full w-full object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"
-                    />
-                  </div>
+                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CategoryChip category={booking.event.category} />
+                          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                            ENC · {booking.event.eventCode}
+                          </span>
+                        </div>
+                        <Stamp
+                          label={isCancelled ? 'Cancelled' : hasStarted ? 'Past show' : 'Confirmed'}
+                          variant={isCancelled ? 'cancelled' : hasStarted ? 'ink' : 'confirmed'}
+                        />
+                      </div>
 
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CategoryChip category={booking.event.category} />
-                      <span
-                        className={cn(
-                          'rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.15em]',
-                          cancelled
-                            ? 'border-rose-400/25 bg-rose-400/10 text-rose-300'
-                            : started
-                              ? 'border-white/10 bg-white/5 text-white/40'
-                              : 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300',
+                      <h2 className="mt-3 font-display text-2xl font-semibold text-ink">
+                        {booking.event.name}
+                      </h2>
+
+                      <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
+                        <span className="flex items-center gap-1.5">
+                          <Clock3 className="h-3.5 w-3.5 text-accent-ink" />
+                          {formatDateTime(booking.event.startsAt)}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 text-accent-ink" />
+                          {booking.event.venue}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs text-muted">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="font-mono">
+                          Booked {formatDateTime(booking.bookedAt)}
+                        </span>
+                        {isCancelled && booking.cancelledAt && (
+                          <span className="font-mono text-danger">
+                            · Cancelled {formatDateTime(booking.cancelledAt)}
+                          </span>
                         )}
-                      >
-                        {cancelled ? 'Cancelled' : started ? 'Completed' : 'Confirmed'}
-                      </span>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/25">
-                        {booking.event.eventCode}
-                      </span>
+                      </div>
+                      <p className="font-mono text-sm font-medium text-ink">
+                        {booking.tickets} {pluralize(booking.tickets, 'ticket')} ×{' '}
+                        {formatPrice(booking.unitPrice)} ={' '}
+                        <span className="font-display text-lg font-semibold">
+                          {formatPrice(booking.totalPrice)}
+                        </span>
+                      </p>
                     </div>
-
-                    <h2 className="mt-2 truncate font-display text-lg font-semibold text-white">
-                      {booking.event.name}
-                    </h2>
-                    <p className="mt-1 flex items-center gap-1.5 text-sm text-white/45">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {booking.event.venue}
-                    </p>
-                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/35">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CalendarCheck className="h-3.5 w-3.5" />
-                        {formatDateTime(booking.event.startsAt)}
-                      </span>
-                      <span>Booked {formatDateTime(booking.bookedAt)}</span>
-                    </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 border-t border-white/8 pt-4 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
-                    <div className="sm:text-right">
-                      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">
-                        {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} ·{' '}
-                        {formatPrice(booking.unitPrice)} each
-                      </p>
-                      <p className="font-display text-xl font-semibold text-white">
-                        {formatPrice(booking.totalPrice)}
-                      </p>
+                  <div className="flex flex-col justify-between gap-4 border-t border-dashed border-line-strong bg-paper/70 p-5 md:w-64 md:border-l md:border-t-0">
+                    <div>
+                      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                        <span>Stub ref</span>
+                        <span className="text-ink">#{booking.id.slice(0, 8).toUpperCase()}</span>
+                      </div>
+                      <Barcode seed={booking.id} className="mt-2.5 h-7 w-full" />
                     </div>
 
-                    {canCancel ? (
-                      <button
-                        type="button"
-                        onClick={() => setToCancel(booking)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 px-4 py-2 text-xs text-white/60 transition hover:border-rose-400/40 hover:text-rose-300"
-                      >
-                        <Undo2 className="h-3.5 w-3.5" />
-                        Cancel booking
-                      </button>
-                    ) : (
-                      <span className="text-right text-[11px] text-white/30">
-                        {cancelled
-                          ? `Cancelled ${booking.cancelledAt ? formatDateTime(booking.cancelledAt) : ''}`
-                          : started
-                            ? 'Event has started'
-                            : `${formatTime(booking.event.startsAt)} start`}
-                      </span>
-                    )}
+                    <div data-print-hide="true" className="flex flex-wrap gap-2">
+                      {!isCancelled && (
+                        <button
+                          type="button"
+                          onClick={() => downloadBookingIcs(booking)}
+                          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5 text-accent-ink" />
+                          Add to calendar
+                        </button>
+                      )}
+
+                      {!isCancelled && (
+                        <button
+                          type="button"
+                          onClick={() => window.print()}
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
+                          aria-label={`Print pass for ${booking.event.name}`}
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          Print
+                        </button>
+                      )}
+
+                      {!isCancelled && canShare && (
+                        <button
+                          type="button"
+                          onClick={() => handleShare(booking)}
+                          className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
+                          aria-label={`Share pass for ${booking.event.name}`}
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+
+                      {canCancel ? (
+                        <button
+                          type="button"
+                          onClick={() => setToCancel(booking)}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-danger/35 bg-surface px-4 py-2 text-sm font-medium text-danger transition hover:bg-danger/10"
+                        >
+                          <XCircle className="h-4 w-4" />
+                          Cancel booking
+                        </button>
+                      ) : booking.status === 'confirmed' ? (
+                        <span className="w-full text-center font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                          Event has started
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </article>
               );
             })}
-        </div>
-      </section>
+          </div>
+        )}
+      </div>
 
       <ConfirmDialog
         open={toCancel !== null}
         title="Cancel this booking?"
         description={
           toCancel
-            ? `${toCancel.tickets} ${toCancel.tickets === 1 ? 'seat' : 'seats'} for ${toCancel.event.name} will be released. This cannot be undone.`
+            ? `${toCancel.tickets} ${pluralize(toCancel.tickets, 'seat')} for ${toCancel.event.name} will be released. This cannot be undone.`
             : ''
         }
         confirmLabel="Cancel booking"
@@ -302,10 +382,8 @@ export function MyBookingsPage() {
         onConfirm={() => {
           if (toCancel) cancelMutation.mutate(toCancel.id);
         }}
-        onClose={() => {
-          if (!cancelMutation.isPending) setToCancel(null);
-        }}
+        onClose={() => setToCancel(null)}
       />
-    </>
+    </div>
   );
 }

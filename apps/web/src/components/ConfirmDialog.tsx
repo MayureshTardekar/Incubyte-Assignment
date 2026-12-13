@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import { Modal } from './Modal';
 
 interface ConfirmDialogProps {
@@ -23,25 +24,26 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={onClose} title={title} description={description}>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2.5 pt-2">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full border border-white/12 px-5 py-2.5 text-sm text-white/65 transition hover:border-white/25 hover:text-white"
+          className="min-h-[44px] rounded-lg border border-line-strong bg-paper px-5 py-2 text-sm font-medium text-ink transition hover:bg-surface-2"
         >
           Keep it
         </button>
         <button
           type="button"
-          onClick={onConfirm}
           disabled={pending}
+          onClick={onConfirm}
           className={
             destructive
-              ? 'rounded-full bg-rose-400 px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-rose-300 disabled:cursor-wait disabled:opacity-60'
-              : 'rounded-full bg-acid px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-white disabled:cursor-wait disabled:opacity-60'
+              ? 'inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent px-5 py-2 text-base font-semibold text-surface transition hover:bg-accent-ink disabled:opacity-60'
+              : 'inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-ink px-5 py-2 text-base font-semibold text-surface transition hover:bg-ink-soft disabled:opacity-60'
           }
         >
-          {pending ? 'Working…' : confirmLabel}
+          {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {confirmLabel}
         </button>
       </div>
     </Modal>
