@@ -125,7 +125,7 @@ To keep AI output disciplined and prevent it from drifting away from requirement
 2. **Google Antigravity (`Gemini`) — Implementation, Hardening & Recursive Cross-Audits:**
    - Resumed implementation from the plan, hardened backend/frontend edge cases, fixed audit findings across desktop and mobile (`390px`) layouts, configured Vercel Services + Supabase PostgreSQL deployment, verified live endpoints/browser flows, and continuously cross-audited implementation against both the spec and OpenCode’s audit feedback.
 
-All backend behavior followed Red–Green commits, and raw unedited session logs (with only local paths and credentials redacted) are preserved in [`prompts/`](prompts/README.md). Initial scaffold commit `9f71e29` credits both tools while keeping GitHub commits single-author cleanly (`MayureshTardekar`).
+All backend behavior followed Red–Green commits, and AI co-authorship attribution is recorded on the initial scaffold commit (`9f71e29`), documented here in `My AI Usage`, and preserved as raw session logs (with only local paths and credentials redacted) in [`prompts/`](prompts/README.md).
 
 ### Key Issues Caught by Tests, Audits & Review
 

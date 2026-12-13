@@ -15,10 +15,10 @@ Automated verification report covering backend integration tests, frontend React
 |---|---|---|---|
 | ESLint | `npm run lint` | Passed (0 warnings) | `@encore/api` (`src`, `tests`) and `@encore/web` (`src`) |
 | TypeScript | `npm run typecheck` | Passed | `tsc --noEmit` on API and Web |
-| API Integration + Coverage | `npm run test:coverage -w @encore/api` | **53 / 53 passed** (5 files, `26.61s`) | Real Express app + Postgres test DB (`encore_test`) |
-| Web Unit / RTL + Coverage | `npm run test:coverage -w @encore/web` | **35 / 35 passed** (12 files, `43.88s`) | Vitest + jsdom + Testing Library |
-| Production Build | `npm run build` | Passed | API `tsc -p tsconfig.build.json` + Vite bundle (`19.93s`) |
-| Playwright E2E | `npm run test:e2e` | **7 / 7 passed** (`52.4s`) | Real browser flows + visual screenshot capture |
+| API Integration + Coverage | `npm run test:coverage -w @encore/api` | **53 / 53 passed** (5 files, `22.12s`) | Real Express app + Postgres test DB (`encore_test`) |
+| Web Unit / RTL + Coverage | `npm run test:coverage -w @encore/web` | **35 / 35 passed** (12 files, `45.09s`) | Vitest + jsdom + Testing Library |
+| Production Build | `npm run build` | Passed | API `tsc -p tsconfig.build.json` + Vite bundle (`7.07s`) |
+| Playwright E2E | `npm run test:e2e` | **7 / 7 passed** (`49.3s`) | Real browser flows + visual screenshot capture |
 
 ---
 
@@ -36,12 +36,12 @@ Configured thresholds in `apps/api/vitest.config.ts`: **90% statements, 90% line
 ```text
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   94.37 |    87.91 |   95.45 |   94.37 |
- src               |   98.07 |     87.5 |     100 |   98.07 |
-  app.ts           |   98.07 |     87.5 |     100 |   98.07 | 47
+All files          |   94.41 |    87.97 |   95.45 |   94.41 |
+ src               |    98.3 |    88.88 |     100 |    98.3 |
+  app.ts           |    98.3 |    88.88 |     100 |    98.3 | 54
  src/config        |   82.35 |        0 |     100 |   82.35 |
   env.ts           |   82.35 |        0 |     100 |   82.35 | 17-19
- src/lib           |   98.66 |    85.71 |   81.81 |   98.66 |
+ src/lib           |   98.63 |    85.71 |   81.81 |   98.63 |
   clock.ts         |     100 |      100 |       0 |     100 |
   errors.ts        |   95.23 |      100 |   83.33 |   95.23 | 14
   jwt.ts           |     100 |    91.66 |     100 |     100 | 34
@@ -78,21 +78,21 @@ All files          |   94.37 |    87.91 |   95.45 |   94.37 |
   - `src/components/BookingDialog.test.tsx` (4 tests — stepper bounds, live total, inline max-seat/whole-number validation, submit/error)
   - `src/components/admin/EventFormDialog.test.tsx` (2 tests — unsafe banner URL rejection, optional `imageUrl` create submission, edit prefill & `updateEvent` flow)
   - `src/pages/EventsPage.test.tsx` (1 test — loading stat placeholders and non-query filter empty-state recovery)
-  - `src/pages/MyBookingsPage.test.tsx` (2 tests — conditional cancel visibility, ARIA tabs, cancelled date/time, confirmation flow)
+  - `src/pages/MyBookingsPage.test.tsx` (2 tests — conditional cancel visibility, `aria-pressed` filters, cancelled date/time, confirmation flow)
   - `src/pages/LoginPage.test.tsx` (3 tests — validation, server error display, demo credential fill)
   - `src/pages/RegisterPage.test.tsx` (2 tests — client validation rules, duplicate email feedback)
 
 ```text
-All files          |   68.89 |    77.55 |   67.74 |   68.89 |
+All files          |   68.88 |    77.74 |   67.74 |   68.88 |
 ```
 
-Core UI rule and helper modules reach **75%–100%** line coverage (`banners.ts` 100%, `format.ts` 100%, `guards.tsx` 100%, `BookingDialog.tsx` 100%, `EmptyState.tsx` 100%, `Skeletons.tsx` 100%, `EventCard.tsx` 99.03%, `EventFormDialog.tsx` 98.29%, `FilterBar.tsx` 97.67%, `LoginPage.tsx` 98.51%, `RegisterPage.tsx` 98.70%, `MyBookingsPage.tsx` 86.82%, `EventsPage.tsx` 75.43%).
+Core UI rule and helper modules reach **75%–100%** line coverage (`banners.ts` 100%, `format.ts` 100%, `guards.tsx` 100%, `BookingDialog.tsx` 100%, `EmptyState.tsx` 100%, `Skeletons.tsx` 100%, `EventCard.tsx` 99.03%, `EventFormDialog.tsx` 98.29%, `FilterBar.tsx` 97.67%, `LoginPage.tsx` 98.51%, `RegisterPage.tsx` 98.70%, `MyBookingsPage.tsx` 86.77%, `EventsPage.tsx` 75.43%).
 
 ---
 
 ## Playwright E2E (`npm run test:e2e`)
 
-- **7 / 7 passed (`52.4s`)** against the full Vite + Express + PostgreSQL stack:
+- **7 / 7 passed (`49.3s`)** against the full Vite + Express + PostgreSQL stack:
   1. `e2e/booking.spec.ts`: Member registers -> searches `Jazz` -> books 2 seats -> verifies in My Bookings -> cancels booking & confirms status flips to `Cancelled`.
   2. `e2e/booking.spec.ts`: Admin logs in -> navigates to Event Control Room -> creates event -> adds 5 seats (`25` -> `30`) -> deletes event.
   3. `e2e/screenshots.spec.ts` (5 specs): Verifies rendering and captures desktop & mobile screenshots in [`docs/screenshots/`](screenshots/).

@@ -95,7 +95,7 @@ export function MyBookingsPage() {
       <section className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
-            role="tablist"
+            role="group"
             aria-label="Filter bookings by status"
             className="inline-flex rounded-full border border-white/10 bg-panel/60 p-1"
           >
@@ -103,8 +103,7 @@ export function MyBookingsPage() {
               <button
                 key={value}
                 type="button"
-                role="tab"
-                aria-selected={tab === value}
+                aria-pressed={tab === value}
                 onClick={() => setTab(value)}
                 className={cn(
                   'min-h-[40px] rounded-full px-4 py-2 text-xs font-medium capitalize transition',

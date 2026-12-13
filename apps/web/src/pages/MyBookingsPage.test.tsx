@@ -125,10 +125,10 @@ describe('MyBookingsPage', () => {
     expect(within(startedCard).getByText('Event has started')).toBeInTheDocument();
     expect(within(cancelledCard).queryByRole('button', { name: /cancel booking/i })).toBeNull();
 
-    const cancelledTab = screen.getByRole('tab', { name: /^cancelled$/i });
-    expect(cancelledTab).toHaveAttribute('aria-selected', 'false');
-    await userEvent.click(cancelledTab);
-    expect(cancelledTab).toHaveAttribute('aria-selected', 'true');
+    const cancelledFilter = screen.getByRole('button', { name: /^cancelled$/i });
+    expect(cancelledFilter).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(cancelledFilter);
+    expect(cancelledFilter).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Midnight Jazz Quartet')).not.toBeInTheDocument();
     expect(screen.getByText('React India')).toBeInTheDocument();
     expect(screen.getByText(/Cancelled .*Dec, 2026/i)).toBeInTheDocument();
