@@ -75,7 +75,7 @@ flowchart LR
 
 ## Local Setup & Run
 
-**Prerequisites:** Node.js `>= 20` and Docker Desktop.
+**Prerequisites:** Node.js `>= 20` (developed and tested on Node.js `v22`) and Docker Desktop.
 
 ```bash
 # 1. Start PostgreSQL 16 on port 5433 (creates `encore` and `encore_test`)
@@ -111,6 +111,8 @@ npm run test:coverage  # Coverage run (API thresholds: 90% lines/stmts, 85% bran
 npm run test:e2e       # Playwright booking flows, Axe WCAG 2.1 AA, responsive viewports & screenshots
 ```
 
+> **Note:** Backend integration tests (`npm test -w @encore/api`) and Playwright E2E (`npm run test:e2e`) require local PostgreSQL (`docker compose up -d db`) migrated and seeded (`npm run db:reset`).
+
 - **Backend (`@encore/api`):** `53 / 53` integration tests against real PostgreSQL (`94.41%` lines/stmts, `87.97%` branches, `95.45%` functions), including concurrent last-seat booking race checks.
 - **Frontend (`@encore/web`):** `49 / 49` Vitest + Testing Library tests across `18` suites (`82.94%` overall; `83%–100%` across core helpers, ticket primitives, auth/booking dialogs, and pages).
 - **E2E & Accessibility (`e2e/`):** `10 / 10` Playwright tests covering member booking/cancellation, admin CRUD/restock, `@axe-core/playwright` (`0` critical/serious WCAG 2.1 AA violations across all routes/dialogs), zero horizontal overflow (`320px–1440px`), `prefers-reduced-motion`, and canonical full-page screenshots.
@@ -127,7 +129,7 @@ Detailed records: [`docs/test-report.md`](docs/test-report.md) · [`docs/require
 To keep AI output disciplined and prevent it from drifting away from requirements, I used **two AI tools in a structured, recursive build-and-audit cycle**:
 
 1. **OpenCode (`DeepSeek V4.1 Flash Free`) — Analysis, Planning & Independent Audits:**
-   - Analyzed the assessment brief and business rules, wrote the architecture & Red–Green TDD plan (`PLAN.md`), scaffolded the workspace and backend TDD commits, and ran independent post-implementation audits against every requirement and UI viewport.
+   - Analyzed the assessment brief and business rules, wrote the architecture and Red–Green TDD specification, scaffolded the workspace and backend TDD commits, and ran independent post-implementation audits against every requirement and UI viewport.
 2. **Google Antigravity (`Gemini`) — Implementation, Hardening & Recursive Cross-Audits:**
    - Resumed implementation from the plan, hardened backend/frontend edge cases, fixed audit findings across desktop and mobile (`390px`) layouts, executed the **Box Office Editorial** UI redesign (without altering the tested backend API), verified accessibility/performance telemetry, and continuously cross-audited implementation against both the spec and OpenCode’s feedback.
 
